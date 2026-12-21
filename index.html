@@ -1,0 +1,2885 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>电路图绘制器</title>
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAADCSURBVFhH7ZexDQMhDEU9xa3DCrcBQ2QA+lyfXVJRZYssEiURiZEsUeAgznJ8hb/0zxIY/ITdHLzvt/K6ns0M+HmcFjMfC+B5Wb/Psqkb63QBcPMfwjoOIALIOZeUUo17JAbA4gBQ4x45gArAzFyoAPTWODnAEID6yTnGyALgXpvbmuZjCIDJeBnnEEKNmEeiM7TXM+Uf/wVGwss4gHaNkwOoANDcUJ9/SQVgRg4gBpjpd09iAKkcgAUw/zOysDHAUj7vyh4aT0waAgAAAABJRU5ErkJggg==">
+
+<style>
+:root{--ink:#000;--paper:#fff;--accent:#f97316}
+body.eye{--ink:#2f2a22;--paper:#f5efdf}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:"Microsoft YaHei","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--paper);overflow:hidden;user-select:none;-webkit-user-select:none}
+#app{height:100%;display:flex;flex-direction:column}
+#topbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 8px;padding:8px 10px;border-bottom:2px solid var(--ink);flex:0 0 auto;background:var(--paper);white-space:nowrap}
+.file{margin-left:auto}
+.group{display:flex;gap:4px;flex:0 0 auto}
+.grow{flex:1 1 auto;min-width:0}
+.btn{height:32px;padding:0 6px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font-family:inherit;font-size:11px;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap}
+.btn:not([disabled]):hover{background:var(--accent)}
+.btn:not([disabled]):active{transform:translateY(1px)}
+.btn.on{background:var(--ink);color:var(--paper)}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn.primary:not([disabled]):hover{background:var(--accent);color:var(--ink)}
+.btn[disabled]{opacity:.3;cursor:default}
+main{flex:1;display:flex;min-height:0}
+#palette{width:204px;flex:0 0 204px;border-right:2px solid var(--ink);display:flex;flex-direction:column;background:var(--paper);min-height:0}
+.pal-title{font-size:12px;font-weight:700;letter-spacing:3px;padding:10px 12px 8px;border-bottom:2px solid var(--ink)}
+#pal-list{padding:10px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+.pal{display:flex;align-items:center;gap:10px;padding:5px 8px;height:54px;border:2px solid var(--ink);background:var(--paper);cursor:pointer;font-family:inherit;color:var(--ink);flex:0 0 auto}
+.pal:hover{background:var(--accent)}
+.pal.on{background:var(--accent)}
+.pal canvas{width:76px;height:40px;display:block;flex:0 0 auto}
+.pal b{font-size:12px;font-weight:600;text-align:left;line-height:1.25}
+.hint{font-size:11px;line-height:1.6}
+.about-title{font-size:16px;font-weight:700}
+.about-line{font-size:13px;line-height:1.6}
+.about-link{font-size:13px;line-height:1.6;color:var(--ink);text-decoration:underline;cursor:pointer;word-break:break-all}
+.about-link:hover{color:var(--accent)}
+#stage{flex:1;position:relative;min-width:0;overflow:hidden}
+#board{display:block;touch-action:none;cursor:default}
+#status{flex:0 0 auto;height:28px;border-top:2px solid var(--ink);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px;font-size:11px;overflow:hidden}
+#hint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stat{flex:0 0 auto;font-weight:600}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.dialog{width:390px;max-width:calc(100vw - 32px);background:var(--paper);border:2px solid var(--ink)}
+.dlg-head{background:var(--ink);color:var(--paper);padding:8px 12px;font-size:13px;font-weight:700;letter-spacing:.5px}
+.dlg-body{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.dlg-foot{display:flex;gap:8px;justify-content:flex-end;padding:0 16px 16px}
+.fld{display:flex;flex-direction:column;gap:5px;font-size:12px}
+.fld span{font-weight:600}
+.fld input[type=text]{height:32px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);padding:0 8px;font-family:inherit;font-size:14px;outline:none}
+.fld input[type=text]:focus{border-color:var(--accent)}
+.fld .sel{height:32px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);padding:0 6px;font-family:inherit;font-size:14px;outline:none}
+.fld .sel:focus{border-color:var(--accent)}
+.chk{display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer}
+.chk input{width:16px;height:16px;accent-color:#000;margin:0}
+.msg{font-size:13px;line-height:1.7}
+.toast{position:fixed;left:50%;bottom:46px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;font-size:12px;z-index:60;display:none;white-space:nowrap}
+.toast.saved{font-size:15px;padding:11px 20px;bottom:58px;background:var(--accent);color:#000;border:2px solid #000;font-weight:bold;letter-spacing:0.5px}
+/* 只保留黑白与主题色：选中文字、焦点框、滚动条都统一 */
+::selection{background:var(--accent);color:#000}
+.btn:focus,.pal:focus{outline:none}
+.btn:focus-visible,.pal:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+::-webkit-scrollbar{width:12px;height:12px;background:var(--paper)}
+::-webkit-scrollbar-track{background:var(--paper)}
+::-webkit-scrollbar-thumb{background:var(--ink);border:2px solid var(--paper)}
+::-webkit-scrollbar-corner{background:var(--paper)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="group">
+      <button class="btn" id="btn-undo" title="撤销">撤销（Ctrl+Z）</button>
+      <button class="btn" id="btn-redo" title="重做">重做（Ctrl+Y）</button>
+    </div>
+    <div class="group">
+      <button class="btn" id="btn-rot" title="顺时针旋转 90°">旋转（R）</button>
+      <button class="btn" id="btn-flip-h" title="左右翻转（水平镜像）">左右翻转（H）</button>
+      <button class="btn" id="btn-flip-v" title="上下翻转（垂直镜像）">上下翻转（V）</button>
+      <button class="btn" id="btn-label" title="设置元件">设置（F2）</button>
+      <button class="btn" id="btn-del" title="删除选中">删除（Delete）</button>
+      <button class="btn" id="btn-up" title="上移一层">上移（]）</button>
+      <button class="btn" id="btn-down" title="下移一层">下移（[）</button>
+    </div>
+    <div class="group">
+      <button class="btn on" id="btn-grid" title="显示 / 隐藏网格">网格</button>
+      <button class="btn on" id="btn-snap" title="吸附到网格">吸附</button>
+      <button class="btn" id="btn-fit" title="缩放并居中显示全部内容">适应</button>
+      <button class="btn" id="btn-eye" title="护眼模式（米黄底色，不影响导出的图片）">护眼</button>
+    </div>
+    <div class="group">
+          <button class="btn" id="btn-clear" title="清空画布">清空</button>
+    </div>
+    <div class="group file">
+      <button class="btn" id="btn-new" title="新建空白画布">新建（Ctrl+N）</button>
+      <button class="btn" id="btn-open" title="打开存档">打开（Ctrl+O）</button>
+      <button class="btn" id="btn-save" title="保存存档">保存（Ctrl+S）</button>
+      <button class="btn" id="btn-png" title="导出 PNG 图片">导出 PNG（Ctrl+E）</button>
+      <button class="btn" id="btn-about" title="关于本程序">关于</button>
+    </div>
+  </header>
+  <main>
+    <aside id="palette">
+      <div class="pal-title">元件箱</div>
+      <div id="pal-list"></div>
+    </aside>
+    <section id="stage"><canvas id="board"></canvas></section>
+  </main>
+  <footer id="status">
+    <span id="hint"></span>
+    <span id="stat"></span>
+  </footer>
+</div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+(function(){
+'use strict';
+
+/* ============================ 常量与状态 ============================ */
+const G = 20;                 // 网格尺寸（世界像素）
+const ACCENT = '#f97316';     // 唯一主题色
+const $ = s => document.querySelector(s);
+
+/* 纸张/墨色：护眼模式会换成米黄纸 + 暖黑 */
+let INK = "#000", PAPER = "#fff";
+let GRID_A = 'rgba(0,0,0,0.07)', GRID_B = 'rgba(0,0,0,0.15)';
+/* 导出透明图时 PAPER 换成这个值，填充改用 destination-out 把下面的内容擦掉，保证图层关系 */
+const CLEAR = 'rgba(0,0,0,0)';
+
+/* 元件定义：w/h 以网格为单位；terms 为端子相对中心的位置（网格单位） */
+const DEFS = {
+  battery:   {name:'电源',       w:2, h:2, terms:[[-1,0],[1,0]]},
+  switch:    {name:'开关',       w:4, h:2, terms:[[-2,0],[2,0]]},
+  resistor:  {name:'电阻',       w:4, h:2, terms:[[-2,0],[2,0]]},
+  bulb:      {name:'小灯泡',     w:2, h:2, terms:[[-1,0],[1,0]]},
+  rheostat:  {name:'滑动变阻器', w:4, h:2, terms:[[-2,0],[2,0],[2,-1]]},
+  ammeter:   {name:'电流表',     w:2, h:2, terms:[[-1,0],[1,0]]},
+  voltmeter: {name:'电压表',     w:2, h:2, terms:[[-1,0],[1,0]]},
+  motor:     {name:'电动机',     w:2, h:2, terms:[[-1,0],[1,0]]},
+  node:      {name:'节点',       w:2, h:2, terms:[[0,0]]},
+  custom:    {name:'自定义元件', w:4, h:2, terms:[]},
+  wall:      {name:'墙',         w:6, h:1, terms:[]},
+  wallbox:   {name:'墙（带框）', w:6, h:1, terms:[]}
+};
+
+const board = $('#board');
+const stage = $('#stage');
+const ctx = board.getContext('2d');
+
+let dpr = 1, W = 0, H = 0, K = 1, SW = 1, rafId = 0;
+let seq = 1;
+let view = {x:0, y:0, z:1};
+let viewInit = false;
+
+const S = {
+  comps: [],
+  wires: [],
+  order: [],        // 统一图层顺序：从下到上，{k:'c'|'w', id}
+  sel: null,        // {kind:'comp'|'wire', id}
+  tool: null,       // 待放置的元件类型
+  draft: null,      // 正在绘制的导线
+  gridOn: true,
+  snapOn: true
+};
+
+const undoStack = [];
+const redoStack = [];
+let drag = null;
+let hoverTerm = null;
+let hoverPin = null;
+
+/* ============================ 基础工具 ============================ */
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const snap = v => Math.round(v / G) * G;
+const snapOr = v => S.snapOn ? snap(v) : Math.round(v);
+const getComp = id => S.comps.find(c => c.id === id);
+const getWire = id => S.wires.find(w => w.id === id);
+
+/* 自定义元件/墙的尺寸可以改，宽高以网格为单位 */
+function isWall(c){ return !!c && (c.type === 'wall' || c.type === 'wallbox'); }
+
+/* 元件的边框对齐网格：矩形左上角落在网格线上（宽高都是整格，所以四条边都贴网格） */
+function snapWallBox(c){
+  if (S && S.snapOn === false) return;
+  const b = compBox(c);
+  const x0 = Math.round(b.x0 / G) * G;
+  const y0 = Math.round(b.y0 / G) * G;
+  c.x = x0 + (b.x1 - b.x0) / 2;
+  c.y = y0 + (b.y1 - b.y0) / 2;
+}
+
+function compW(c){ return (c.type === 'custom' || isWall(c)) && c.w ? c.w : DEFS[c.type].w; }
+function compH(c){ return (c.type === 'custom' || isWall(c)) && c.h ? c.h : DEFS[c.type].h; }
+
+/* ports：'both' 两端、'left' 只剩左端、'right' 只剩右端 */
+function portsOf(c){
+  if (c.ports === 'left' || c.ports === 'right') return c.ports;
+  if (c.terms === 1) return 'left';
+  return 'both';
+}
+
+/* 自定义元件的接线柱：边框上任意格点（不能是四角），存在 c.pins 里 */
+function customPins(c){
+  return Array.isArray(c.pins) ? c.pins : [];
+}
+
+function pinToLocal(c, pin){
+  const hw = compW(c) / 2, hh = compH(c) / 2;
+  if (pin.side === 'left') return [-hw, pin.k];
+  if (pin.side === 'right') return [hw, pin.k];
+  if (pin.side === 'top') return [pin.k, -hh];
+  return [pin.k, hh];
+}
+
+function termsOf(c){
+  const ports = portsOf(c);
+  if (c.type === 'custom'){
+    return customPins(c).map(function(p){ return pinToLocal(c, p); });
+  }
+  if (c.type === 'rheostat'){
+    /* 左/右接线柱在线圈两端（按设置保留），滑片的接线柱始终都在 */
+    const arr = [];
+    if (ports !== 'right') arr.push([-2, 0]);
+    if (ports !== 'left') arr.push([2, 0]);
+    arr.push([2, -1]);
+    return arr;
+  }
+  return DEFS[c.type].terms;
+}
+
+/* 端子属于哪一端；用于改接线柱数量时保持连接不串位 */
+function termPort(c, i){
+  const t = termsOf(c)[i];
+  if (!t) return null;
+  if (c.type === 'rheostat' && t[1] !== 0) return 'slider';
+  return t[0] < 0 ? 'left' : (t[0] > 0 ? 'right' : 'center');
+}
+
+function portIndex(c, port){
+  const terms = termsOf(c);
+  for (let i = 0; i < terms.length; i++){
+    if (termPort(c, i) === port) return i;
+  }
+  return -1;
+}
+
+function remapPorts(c, newPorts){
+  const saved = [];
+  for (const w of S.wires){
+    if (w.from && w.from.c === c.id) saved.push({w:w, k:'from', port:termPort(c, w.from.t)});
+    if (w.to && w.to.c === c.id) saved.push({w:w, k:'to', port:termPort(c, w.to.t)});
+  }
+  c.ports = newPorts;
+  for (const rec of saved){
+    const idx = rec.port ? portIndex(c, rec.port) : -1;
+    if (idx < 0) rec.w[rec.k] = null;
+    else rec.w[rec.k].t = idx;
+  }
+}
+
+function compBox(c){
+  let hw = compW(c) * G / 2, hh = compH(c) * G / 2;
+  if (c.rot % 2 === 1){ const t = hw; hw = hh; hh = t; }
+  return {x0:c.x-hw, y0:c.y-hh, x1:c.x+hw, y1:c.y+hh, w:hw*2, h:hh*2};
+}
+
+function termWorld(c, i){
+  const t = termsOf(c)[i];
+  const tx = t[0] * G, ty = t[1] * G;
+  const a = c.rot * Math.PI / 2;
+  const cs = Math.cos(a), sn = Math.sin(a);
+  /* 先旋转，再按屏幕方向镜像翻转 */
+  const rx = tx*cs - ty*sn, ry = tx*sn + ty*cs;
+  return [c.x + rx*(c.fx === -1 ? -1 : 1), c.y + ry*(c.fy === -1 ? -1 : 1)];
+}
+
+function termWorldById(t){
+  const c = getComp(t.c);
+  if (!c) return [0,0];
+  return termWorld(c, t.t);
+}
+
+/* 把屏幕坐标换算为世界坐标 */
+const toWorld = (sx, sy) => [(sx - view.x) / view.z, (sy - view.y) / view.z];
+
+/* ============================ 图形基元 ============================ */
+function ln(g, x1, y1, x2, y2, w){
+  g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2);
+  g.lineWidth = (w === undefined ? 2 : w) * SW;
+  g.stroke();
+}
+function bx(g, x, y, w, h, fill){
+  if (fill !== false){
+    if (PAPER === CLEAR){
+      g.save(); g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = '#000'; g.fillRect(x, y, w, h); g.restore();
+    } else {
+      g.fillStyle = PAPER; g.fillRect(x, y, w, h);
+    }
+  }
+  g.lineWidth = 2 * SW; g.strokeRect(x, y, w, h);
+}
+function cr(g, x, y, r, fill){
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
+  if (fill !== false){
+    if (PAPER === CLEAR){
+      g.save(); g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = '#000'; g.fill(); g.restore();
+    } else {
+      g.fillStyle = PAPER; g.fill();
+    }
+  }
+  g.lineWidth = 2 * SW; g.stroke();
+}
+function meterSym(g, ch, c){
+  ln(g, -20, 0, -14, 0); ln(g, 14, 0, 20, 0);
+  cr(g, 0, 0, 14, true);
+  /* 取消元件的旋转与镜像，保证表盘字母始终正向 */
+  g.save();
+  g.rotate(-(c && c.rot ? c.rot : 0) * Math.PI / 2);
+  g.scale(c && c.fx === -1 ? -1 : 1, c && c.fy === -1 ? -1 : 1);
+  g.fillStyle = INK;
+  g.font = '700 13px Georgia,"Times New Roman",serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(ch, 0, 1);
+  g.restore();
+}
+
+/* ============================ 元件符号 ============================ */
+const SYM = {
+  battery(g){
+    /* 单节电池：左侧长板为正极，右侧短而粗的板为负极 */
+    ln(g, -20, 0, -5.5, 0);
+    ln(g, 5.5, 0, 20, 0);
+    ln(g, -5.5, -14, -5.5, 14, 2.4);
+    ln(g, 5.5, -7, 5.5, 7, 2.4);
+  },
+  switch(g, c){
+    /* 左侧引线到转轴，右侧引线停在触点，中间是刀闸；不画接线柱小圆圈 */
+    ln(g, -40, 0, -16, 0);
+    ln(g, 12, 0, 40, 0);
+    if (c.closed) ln(g, -16, 0, 12, 0);
+    else ln(g, -16, 0, 6, -18);
+  },
+  resistor(g){
+    ln(g, -40, 0, -22, 0); ln(g, 22, 0, 40, 0);
+    bx(g, -22, -9, 44, 18, true);
+  },
+  bulb(g){
+    ln(g, -20, 0, -12, 0); ln(g, 12, 0, 20, 0);
+    cr(g, 0, 0, 12, true);
+    ln(g, -7.5, -7.5, 7.5, 7.5, 1.8);
+    ln(g, -7.5, 7.5, 7.5, -7.5, 1.8);
+  },
+  rheostat(g, c){
+    /* 电阻线圈 + 上方带箭头的滑片；左/右接线柱在线圈两端，滑片引线也能接导线 */
+    const ports = portsOf(c);
+    if (ports !== 'right') ln(g, -40, 0, -20, 0);
+    if (ports !== 'left') ln(g, 20, 0, 40, 0);
+    bx(g, -20, -8, 40, 16, true);
+    ln(g, 0, -20, 0, -14, 2);
+    g.beginPath();
+    g.moveTo(0, -8); g.lineTo(-5.5, -14); g.lineTo(5.5, -14); g.closePath();
+    g.fillStyle = INK; g.fill();
+    ln(g, 0, -20, 40, -20);
+  },
+  ammeter(g, c){ meterSym(g, 'A', c); },
+  voltmeter(g, c){ meterSym(g, 'V', c); },
+  motor(g, c){ meterSym(g, 'M', c); },
+  node(g){
+    /* 节点：导线分支处的连接点，画成实心圆点 */
+    g.beginPath();
+    g.arc(0, 0, 4, 0, Math.PI * 2);
+    g.fillStyle = INK;
+    g.fill();
+  },
+  custom(g, c){
+    const w = compW(c) * G, h = compH(c) * G;
+    if (PAPER === CLEAR){
+      g.save(); g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = '#000'; g.fillRect(-w/2, -h/2, w, h); g.restore();
+    } else {
+      g.fillStyle = PAPER; g.fillRect(-w/2, -h/2, w, h);
+    }
+    g.lineWidth = 2 * SW;
+    g.strokeRect(-w/2, -h/2, w, h);
+  },
+  wall(g, c){ drawWall(g, c); },
+  wallbox(g, c){ drawWall(g, c); }
+};
+
+/* ============================ 名称标注 ============================ */
+/* 支持上下标：_ 表示下标，^ 表示上标；可写单个字符或用 {…} 分组 */
+function parseLabel(s){
+  const out = [];
+  let buf = '';
+  let i = 0;
+  const flush = function(){ if (buf){ out.push({t:buf, lvl:0}); buf = ''; } };
+  while (i < s.length){
+    const ch = s[i];
+    if (ch === '\\' && i + 1 < s.length){ buf += s[i + 1]; i += 2; continue; }
+    if (ch === '_' || ch === '^'){
+      flush();
+      const lvl = ch === '^' ? 1 : -1;
+      let txt = '';
+      if (s[i + 1] === '{'){
+        let k = i + 2;
+        while (k < s.length && s[k] !== '}') k++;
+        txt = s.slice(i + 2, k);
+        i = k + 1;
+      } else if (i + 1 < s.length){
+        txt = s[i + 1];
+        i += 2;
+      } else {
+        i += 1;
+      }
+      if (txt) out.push({t:txt, lvl:lvl});
+      continue;
+    }
+    buf += ch;
+    i++;
+  }
+  flush();
+  return out;
+}
+
+/* 标注用试卷里常用的衬线斜体（Times 西文 + 宋体中文），不加粗 */
+function labelFont(lvl, size){
+  const px = lvl ? Math.max(7, size * 0.72) : size;
+  return 'italic ' + px + 'px "Times New Roman","SimSun",serif';
+}
+
+function drawRichText(g, text, cx, y, size, halo, maxw){
+  const segs = parseLabel(text || '');
+  if (!segs.length) return;
+  let total = 0;
+  for (const s of segs){
+    g.font = labelFont(s.lvl, size);
+    s.w = g.measureText(s.t).width;
+    total += s.w;
+  }
+  if (maxw && total > maxw){
+    size = size * maxw / total;
+    total = 0;
+    for (const s of segs){
+      g.font = labelFont(s.lvl, size);
+      s.w = g.measureText(s.t).width;
+      total += s.w;
+    }
+  }
+  let x = cx - total / 2;
+  g.textAlign = 'left';
+  g.textBaseline = 'alphabetic';
+  g.lineJoin = 'round';
+  for (const s of segs){
+    g.font = labelFont(s.lvl, size);
+    const dy = s.lvl > 0 ? -size * 0.34 : (s.lvl < 0 ? size * 0.26 : 0);
+    if (halo){
+      g.lineWidth = 3.5;
+      if (PAPER === CLEAR){
+        g.save(); g.globalCompositeOperation = 'destination-out';
+        g.strokeStyle = '#000'; g.strokeText(s.t, x, y + dy); g.restore();
+      } else {
+        g.strokeStyle = PAPER;
+        g.strokeText(s.t, x, y + dy);
+      }
+    }
+    g.fillStyle = INK;
+    g.fillText(s.t, x, y + dy);
+    x += s.w;
+  }
+}
+
+/* 各符号“墨迹”的四个方向范围（像素），用来把标注贴得更紧 */
+const LABEL_INK = {
+  battery:   {l:20, r:20, t:14, b:14},
+  switch:    {l:40, r:40, t:18, b:2},
+  resistor:  {l:40, r:40, t:9,  b:9},
+  bulb:      {l:20, r:20, t:14, b:14},
+  rheostat:  {l:40, r:40, t:20, b:8},
+  ammeter:   {l:20, r:20, t:14, b:14},
+  voltmeter: {l:20, r:20, t:14, b:14},
+  motor:     {l:20, r:20, t:14, b:14},
+  node:      {l:4,  r:4,  t:4,  b:4}
+};
+
+/* 标注贴的范围：没旋转/上下没翻转时用墨迹，否则退回外框 */
+function labelAnchorBox(c){
+  if (c.rot % 2 === 0 && c.fy === 1 && LABEL_INK[c.type]){
+    const k = LABEL_INK[c.type];
+    return {x0: c.x - k.l, x1: c.x + k.r, y0: c.y - k.t, y1: c.y + k.b};
+  }
+  return compBox(c);
+}
+
+/* 标注方向：0 上、2 右、4 下（默认）、6 左，其余是四个斜角 */
+function labelDir(c){
+  const d = (c.lbl === undefined) ? 4 : (Math.round(+c.lbl) || 0);
+  return ((d % 8) + 8) % 8;
+}
+
+function labelTextWidth(c, size){
+  const segs = parseLabel(c.name || '');
+  let total = 0;
+  if (!segs.length) return 0;
+  ctx.save();
+  for (const s of segs){
+    ctx.font = labelFont(s.lvl, size);
+    total += ctx.measureText(s.t).width;
+  }
+  ctx.restore();
+  return total;
+}
+
+/* 标注的位置：cx 是水平中心，y 是基线 */
+function labelLayout(c){
+  const b = labelAnchorBox(c);
+  const dir = labelDir(c);
+  const size = 16, asc = size * 0.75, gap = 2;
+  const mx = (b.x0 + b.x1) / 2, my = (b.y0 + b.y1) / 2;
+  const w = labelTextWidth(c, size);
+  const mid = my + size * 0.35;
+  const up = b.y0 - gap;
+  const down = b.y1 + gap + asc;
+  const left = b.x0 - gap - w / 2;
+  const right = b.x1 + gap + w / 2;
+  let x = mx, y = down;
+  if (dir === 0){ x = mx; y = up; }
+  else if (dir === 1){ x = right; y = up; }
+  else if (dir === 2){ x = right; y = mid; }
+  else if (dir === 3){ x = right; y = down; }
+  else if (dir === 4){ x = mx; y = down; }
+  else if (dir === 5){ x = left; y = down; }
+  else if (dir === 6){ x = left; y = mid; }
+  else if (dir === 7){ x = left; y = up; }
+  return {x: x, y: y, w: w, size: size};
+}
+
+function labelRectOf(c){
+  const lay = labelLayout(c);
+  return {
+    x0: lay.x - lay.w / 2 - 3,
+    x1: lay.x + lay.w / 2 + 3,
+    y0: lay.y - lay.size * 0.8 - 2,
+    y1: lay.y + lay.size * 0.28 + 2
+  };
+}
+
+function drawLabel(g, c){
+  if (!c.name) return;
+  const lay = labelLayout(c);
+  g.save();
+  drawRichText(g, c.name, lay.x, lay.y, 16, true);
+  g.restore();
+}
+
+/* 自定义元件：名字写在框里 */
+function drawInnerLabel(g, c){
+  if (!c.name) return;
+  const innerW = (c.rot % 2 === 1 ? compH(c) : compW(c)) * G;
+  g.save();
+  drawRichText(g, c.name, c.x, c.y + 6, 16, false, Math.max(16, innerW - 14));
+  g.restore();
+}
+
+/* 斜线要铺的范围：本体的矩形；某一端贴着别的墙时，延伸到那块墙的末端，拐角就不会缺口 */
+function wallHatchBox(c){
+  const b = compBox({type:c.type, x:c.x || 0, y:c.y || 0, rot:(c.rot || 0), w:c.w, h:c.h});
+  const box = {x0:b.x0, y0:b.y0, x1:b.x1, y1:b.y1};
+  if (!S || !S.comps) return box;
+  const horiz = ((c.rot || 0) % 2 === 0);
+  const cap = 60;
+  for (const o of S.comps){
+    if (!isWall(o) || o.id === c.id) continue;
+    const r = compBox(o);
+    if (horiz){
+      if (r.y0 <= b.y1 + 0.5 && r.y1 >= b.y0 - 0.5){
+        if (r.x1 > b.x1 + 0.5 && r.x0 <= b.x1 + 0.5) box.x1 = Math.max(box.x1, Math.min(r.x1, b.x1 + cap));
+        if (r.x0 < b.x0 - 0.5 && r.x1 >= b.x0 - 0.5) box.x0 = Math.min(box.x0, Math.max(r.x0, b.x0 - cap));
+      }
+    } else {
+      if (r.x0 <= b.x1 + 0.5 && r.x1 >= b.x0 - 0.5){
+        if (r.y1 > b.y1 + 0.5 && r.y0 <= b.y1 + 0.5) box.y1 = Math.max(box.y1, Math.min(r.y1, b.y1 + cap));
+        if (r.y0 < b.y0 - 0.5 && r.y1 >= b.y0 - 0.5) box.y0 = Math.min(box.y0, Math.max(r.y0, b.y0 - cap));
+      }
+    }
+  }
+  return box;
+}
+
+/* 墙的底线两端（世界坐标） */
+function wallBaseSeg(c){
+  const cx = c.x || 0, cy = c.y || 0;
+  const fx = c.fx === -1 ? -1 : 1, fy = c.fy === -1 ? -1 : 1;
+  const a = (c.rot || 0) * Math.PI / 2;
+  const cs = Math.round(Math.cos(a)), sn = Math.round(Math.sin(a));
+  const w = compW(c) * G, h = compH(c) * G;
+  const tx = function(lx, ly){
+    return [cx + (lx*cs - ly*sn) * fx, cy + (lx*sn + ly*cs) * fy];
+  };
+  return [tx(-w/2, h/2), tx(w/2, h/2)];
+}
+
+/* 底线和另一块墙的底线相交时，把伸出头的那一端收到来交点上 */
+function trimBaseEnds(seg, other){
+  const a = seg[0], b = seg[1], o1 = other[0], o2 = other[1];
+  const vert = Math.abs(a[0] - b[0]) < 0.01;
+  const oVert = Math.abs(o1[0] - o2[0]) < 0.01;
+  if (vert === oVert) return seg;
+  let t;
+  if (vert){
+    /* 我们的 x 要在对方（横线）的 x 范围内，对方的 y 要在我们的 y 范围内 */
+    const ox0 = Math.min(o1[0], o2[0]), ox1 = Math.max(o1[0], o2[0]);
+    const oy = o1[1];
+    if (a[0] < ox0 - 0.5 || a[0] > ox1 + 0.5) return seg;
+    if (oy < Math.min(a[1], b[1]) - 0.5 || oy > Math.max(a[1], b[1]) + 0.5) return seg;
+    t = [a[0], oy];
+  } else {
+    const oy0 = Math.min(o1[1], o2[1]), oy1 = Math.max(o1[1], o2[1]);
+    const ox = o1[0];
+    if (a[1] < oy0 - 0.5 || a[1] > oy1 + 0.5) return seg;
+    if (ox < Math.min(a[0], b[0]) - 0.5 || ox > Math.max(a[0], b[0]) + 0.5) return seg;
+    t = [ox, a[1]];
+  }
+  const d0 = Math.hypot(t[0] - a[0], t[1] - a[1]);
+  const d1 = Math.hypot(t[0] - b[0], t[1] - b[1]);
+  const cap = 60;
+  if (d0 <= d1 && d0 > 0.5 && d0 <= cap) return [t, b];
+  if (d1 < d0 && d1 > 0.5 && d1 <= cap) return [a, t];
+  return seg;
+}
+
+/* 从若干区间里扣掉 [a,b]，用来把被别的墙盖住的边框去掉 */
+function subRanges(segs, a, b){
+  const out = [];
+  for (const s of segs){
+    if (b <= s[0] || a >= s[1]){ out.push(s); continue; }
+    if (a > s[0]) out.push([s[0], a]);
+    if (b < s[1]) out.push([b, s[1]]);
+  }
+  return out;
+}
+
+/* 墙：一条底线 + 世界坐标下同一族斜线（方向、间距、相位都一致，怎么拼都对得齐） */
+function drawWall(g, c, alpha){
+  const cx = c.x || 0, cy = c.y || 0;
+  const fx = c.fx === -1 ? -1 : 1, fy = c.fy === -1 ? -1 : 1;
+  const a = (c.rot || 0) * Math.PI / 2;
+  const cs = Math.round(Math.cos(a)), sn = Math.round(Math.sin(a));
+  const w = compW(c) * G, h = compH(c) * G;
+  const self = compBox({type:c.type, x:cx, y:cy, rot:(c.rot || 0), w:c.w, h:c.h});
+  /* 带框的墙斜线只铺自己框内；不带框的才向相邻墙延伸补拐角 */
+  const hb = (c.type === 'wallbox') ? self : wallHatchBox(c);
+  /* 底线：和别的墙相交时把伸出去的那一截收掉，拐角就不会多出小断头 */
+  let seg = wallBaseSeg(c);
+  if (c.id && typeof S !== 'undefined' && S && S.comps){
+    for (const o of S.comps){
+      if (!isWall(o) || o.id === c.id) continue;
+      seg = trimBaseEnds(seg, wallBaseSeg(o));
+    }
+  }
+  const p1 = seg[0], p2 = seg[1];
+
+  g.save();
+  if (alpha != null) g.globalAlpha = alpha;
+  g.save();
+  g.beginPath();
+  g.rect(hb.x0, hb.y0, hb.x1 - hb.x0, hb.y1 - hb.y0);
+  g.clip();
+  const ang = -Math.PI / 3;
+  const dx = Math.cos(ang), dy = Math.sin(ang);
+  const nx = -dy, ny = dx;
+  const P = 10;
+  /* 在墙附近取基准点，远处（离原点很远）的墙也能铺满 */
+  const mx = (hb.x0 + hb.x1) / 2, my = (hb.y0 + hb.y1) / 2;
+  const cc = nx*mx + ny*my;
+  const half = (Math.abs(nx)*(hb.x1 - hb.x0) + Math.abs(ny)*(hb.y1 - hb.y0)) / 2;
+  const span = Math.hypot(hb.x1 - hb.x0, hb.y1 - hb.y0) + 40;
+  const k0 = Math.floor((cc - half) / P) - 1;
+  const k1 = Math.ceil((cc + half) / P) + 1;
+  /* 不带框的墙：斜线必须碰到墙面（底线）才画，悬空的不画 */
+  const plainWall = (c.type === 'wall');
+  const baseHoriz = plainWall && Math.abs(p1[1] - p2[1]) < 0.01;
+  const bx0 = Math.min(p1[0], p2[0]) - 1.5, bx1 = Math.max(p1[0], p2[0]) + 1.5;
+  const by0 = Math.min(p1[1], p2[1]) - 1.5, by1 = Math.max(p1[1], p2[1]) + 1.5;
+  g.beginPath();
+  for (let k = k0; k <= k1; k++){
+    const off = k * P - cc;
+    const px = mx + nx * off, py = my + ny * off;
+    if (plainWall){
+      if (baseHoriz){
+        const t = (p1[1] - py) / dy;
+        const xi = px + dx * t;
+        if (xi < bx0 || xi > bx1) continue;
+      } else {
+        const t = (p1[0] - px) / dx;
+        const yi = py + dy * t;
+        if (yi < by0 || yi > by1) continue;
+      }
+    }
+    g.moveTo(px - dx*span, py - dy*span);
+    g.lineTo(px + dx*span, py + dy*span);
+  }
+  g.strokeStyle = INK;
+  g.lineWidth = 1.6 * SW;
+  g.stroke();
+  g.restore();
+
+  if (c.type === 'wallbox'){
+    /* 带框的墙：四条边一样粗。某一段边框的外侧如果被别的墙占着，说明是内部接缝，不画 */
+    const others = [];
+    if (c.id && typeof S !== 'undefined' && S && S.comps){
+      for (const o of S.comps) if (isWall(o) && o.id !== c.id) others.push(compBox(o));
+    }
+    const edges = [
+      {h:true, y:self.y0, a:self.x0, b:self.x1, ox:0, oy:-1},
+      {h:true, y:self.y1, a:self.x0, b:self.x1, ox:0, oy:1},
+      {h:false, x:self.x0, a:self.y0, b:self.y1, ox:-1, oy:0},
+      {h:false, x:self.x1, a:self.y0, b:self.y1, ox:1, oy:0}
+    ];
+    g.strokeStyle = INK;
+    g.lineWidth = 2 * SW;
+    g.beginPath();
+    for (const e of edges){
+      const cuts = [e.a, e.b];
+      for (const r of others){ cuts.push(e.h ? r.x0 : r.y0, e.h ? r.x1 : r.y1); }
+      cuts.sort(function(p, q){ return p - q; });
+      for (let i = 0; i < cuts.length - 1; i++){
+        const s0 = Math.max(e.a, cuts[i]), s1 = Math.min(e.b, cuts[i + 1]);
+        if (s1 - s0 < 1) continue;
+        const mid = (s0 + s1) / 2;
+        const px = e.h ? mid : e.x + e.ox * 1.5;
+        const py = e.h ? e.y + e.oy * 1.5 : mid;
+        let hidden = false;
+        for (const r of others){
+          if (px > r.x0 - 0.5 && px < r.x1 + 0.5 && py > r.y0 - 0.5 && py < r.y1 + 0.5){ hidden = true; break; }
+        }
+        if (hidden) continue;
+        if (e.h){ g.moveTo(s0, e.y); g.lineTo(s1, e.y); }
+        else { g.moveTo(e.x, s0); g.lineTo(e.x, s1); }
+      }
+    }
+    g.stroke();
+  } else {
+    /* 不带框的墙：只画那条粗底线 */
+    g.strokeStyle = INK;
+    g.lineWidth = 3 * SW;
+    g.beginPath();
+    g.moveTo(p1[0], p1[1]);
+    g.lineTo(p2[0], p2[1]);
+    g.stroke();
+  }
+  g.restore();
+}
+
+function drawComp(g, c, alpha){
+  if (isWall(c)){ drawWall(g, c, alpha); return; }
+  g.save();
+  if (alpha != null) g.globalAlpha = alpha;
+  g.translate(c.x, c.y);
+  g.scale(c.fx === -1 ? -1 : 1, c.fy === -1 ? -1 : 1);
+  g.rotate(c.rot * Math.PI / 2);
+  g.strokeStyle = INK;
+  g.fillStyle = PAPER;
+  g.lineJoin = 'miter';
+  g.lineCap = 'butt';
+  SYM[c.type](g, c);
+  g.restore();
+  if (alpha == null){
+    if (c.type === 'custom') drawInnerLabel(g, c);
+    else if (!isWall(c)) drawLabel(g, c);
+  }
+}
+
+function drawWire(g, w){
+  if (!w.pts.length) return;
+  g.beginPath();
+  g.moveTo(w.pts[0][0], w.pts[0][1]);
+  for (let i = 1; i < w.pts.length; i++) g.lineTo(w.pts[i][0], w.pts[i][1]);
+  g.lineWidth = 2; g.strokeStyle = INK; g.stroke();
+}
+
+function drawGrid(){
+  const z = view.z;
+  const wx0 = -view.x / z, wy0 = -view.y / z;
+  const wx1 = (W - view.x) / z, wy1 = (H - view.y) / z;
+  const x0 = Math.floor(wx0 / G) * G, y0 = Math.floor(wy0 / G) * G;
+
+  ctx.lineWidth = 1 / z;
+  ctx.strokeStyle = GRID_A;
+  ctx.beginPath();
+  for (let x = x0; x <= wx1; x += G){ ctx.moveTo(x, wy0); ctx.lineTo(x, wy1); }
+  for (let y = y0; y <= wy1; y += G){ ctx.moveTo(wx0, y); ctx.lineTo(wx1, y); }
+  ctx.stroke();
+
+  ctx.lineWidth = 1.3 / z;
+  ctx.strokeStyle = GRID_B;
+  ctx.beginPath();
+  const M = G * 5;
+  for (let x = Math.floor(wx0 / M) * M; x <= wx1; x += M){ ctx.moveTo(x, wy0); ctx.lineTo(x, wy1); }
+  for (let y = Math.floor(wy0 / M) * M; y <= wy1; y += M){ ctx.moveTo(wx0, y); ctx.lineTo(wx1, y); }
+  ctx.stroke();
+}
+
+function drawJunctions(g){
+  g = g || ctx;
+  const m = new Map();
+  const add = k => m.set(k, (m.get(k) || 0) + 1);
+  for (const w of S.wires){
+    if (w.from) add(w.from.c + ':' + w.from.t);
+    if (w.to) add(w.to.c + ':' + w.to.t);
+  }
+  g.fillStyle = INK;
+  for (const entry of m){
+    if (entry[1] < 2) continue;
+    const parts = entry[0].split(':');
+    const c = getComp(parts[0]);
+    if (!c || c.type === 'node') continue;   // 节点自己就是连接点
+    const p = termWorld(c, +parts[1]);
+    g.beginPath();
+    g.arc(p[0], p[1], 3.5, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+function drawTermMarks(c, color, filled){
+  const terms = termsOf(c);
+  for (let i = 0; i < terms.length; i++){
+    const p = termWorld(c, i);
+    const h = 4 * K;
+    ctx.fillStyle = filled ? color : PAPER;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5 * K;
+    ctx.fillRect(p[0] - h, p[1] - h, h * 2, h * 2);
+    ctx.strokeRect(p[0] - h, p[1] - h, h * 2, h * 2);
+  }
+}
+
+function drawDraft(){
+  const d = S.draft;
+  if (!d) return;
+  /* 预览也按直角走线，永远不出现斜线；靠近端子时按该端子的朝向预览 */
+  const last = d.pts[d.pts.length - 1];
+  const na = d.pts.length === 1 ? normalOf(d.from) : null;
+  let nb = null;
+  if (mouse.wx !== null){
+    const t = hitTerminal(mouse.wx, mouse.wy);
+    if (t && !(t.c === d.from.c && t.t === d.from.t)) nb = normalOf(t);
+  }
+  let pts = d.pts.concat(orthoBetween(last, d.cursor, na, nb));
+  if (S.comps.some(isWall)) pts = detourPts(pts, wallRects());
+  ctx.save();
+  ctx.strokeStyle = ACCENT;
+  ctx.lineWidth = 2 * K;
+  ctx.setLineDash([8 * K, 5 * K]);
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  for (const p of d.pts){
+    const h = 3.5 * K;
+    ctx.fillStyle = PAPER;
+    ctx.strokeStyle = ACCENT;
+    ctx.lineWidth = 1.5 * K;
+    ctx.fillRect(p[0] - h, p[1] - h, h * 2, h * 2);
+    ctx.strokeRect(p[0] - h, p[1] - h, h * 2, h * 2);
+  }
+  ctx.restore();
+}
+
+function drawSelection(){
+  if (!S.sel) return;
+  if (S.sel.kind === 'comp'){
+    const c = getComp(S.sel.id);
+    if (!c) return;
+    const b = compBox(c);
+    ctx.save();
+    ctx.strokeStyle = ACCENT;
+    ctx.lineWidth = 2 * K;
+    ctx.setLineDash([6 * K, 4 * K]);
+    ctx.strokeRect(b.x0 - 6, b.y0 - 6, b.w + 12, b.h + 12);
+    ctx.setLineDash([]);
+    const h = 3.5 * K;
+    const pts = [[b.x0 - 6, b.y0 - 6], [b.x1 + 6, b.y0 - 6], [b.x0 - 6, b.y1 + 6], [b.x1 + 6, b.y1 + 6]];
+    ctx.fillStyle = ACCENT;
+    for (const p of pts) ctx.fillRect(p[0] - h, p[1] - h, h * 2, h * 2);
+    ctx.restore();
+    drawTermMarks(c, ACCENT, false);
+  } else {
+    const w = getWire(S.sel.id);
+    if (!w) return;
+    ctx.save();
+    ctx.strokeStyle = ACCENT;
+    ctx.lineWidth = 3 * K;
+    ctx.beginPath();
+    ctx.moveTo(w.pts[0][0], w.pts[0][1]);
+    for (let i = 1; i < w.pts.length; i++) ctx.lineTo(w.pts[i][0], w.pts[i][1]);
+    ctx.stroke();
+    for (const p of w.pts){
+      const h = 4 * K;
+      ctx.fillStyle = PAPER;
+      ctx.lineWidth = 2 * K;
+      ctx.fillRect(p[0] - h, p[1] - h, h * 2, h * 2);
+      ctx.strokeRect(p[0] - h, p[1] - h, h * 2, h * 2);
+    }
+    ctx.restore();
+  }
+}
+
+function paintScreen(){
+  K = 1 / view.z;
+  SW = 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(0, 0, board.width, board.height);
+  ctx.setTransform(dpr * view.z, 0, 0, dpr * view.z, dpr * view.x, dpr * view.y);
+
+  if (S.gridOn) drawGrid();
+
+  ensureOrder();
+  for (const it of S.order){
+    if (it.k === 'w'){ const w = getWire(it.id); if (w) drawWire(ctx, w); }
+    else { const c = getComp(it.id); if (c) drawComp(ctx, c); }
+  }
+  drawJunctions();
+
+  /* 端子提示 */
+  if (S.draft){
+    for (const c of S.comps) drawTermMarks(c, ACCENT, false);
+  }
+  if (hoverTerm && !S.draft && !S.tool){
+    const c = getComp(hoverTerm.c);
+    if (c){
+      const p = termWorld(c, hoverTerm.t);
+      const h = 5 * K;
+      ctx.fillStyle = ACCENT;
+      ctx.fillRect(p[0] - h, p[1] - h, h * 2, h * 2);
+    }
+  }
+  if (hoverPin && !S.draft && !S.tool){
+    const h = 5 * K;
+    ctx.fillStyle = ACCENT;
+    ctx.fillRect(hoverPin.x - h, hoverPin.y - h, h * 2, h * 2);
+  }
+
+  drawSelection();
+  drawDraft();
+
+  /* 放置预览 */
+  if (S.tool && mouse.wx !== null){
+    const gp = {id:'ghost', type:S.tool, x:snapOr(mouse.wx), y:snapOr(mouse.wy), rot:0, name:'', closed:false, fx:1, fy:1};
+    drawComp(ctx, gp, 0.4);
+  }
+}
+
+function draw(){
+  if (rafId) return;
+  rafId = requestAnimationFrame(function(){ rafId = 0; paintScreen(); });
+}
+
+/* ============================ 命中检测 ============================ */
+function hitTerminal(wx, wy){
+  const r = 11 * K;
+  for (let i = S.comps.length - 1; i >= 0; i--){
+    const c = S.comps[i];
+    const n = termsOf(c).length;
+    for (let t = 0; t < n; t++){
+      const p = termWorld(c, t);
+      if (Math.hypot(p[0] - wx, p[1] - wy) <= r) return {c:c.id, t:t};
+    }
+  }
+  return null;
+}
+
+/* 自定义元件边框上的格点（不能是四角）：可以在这里新接一根导线 */
+function borderPinAt(wx, wy){
+  const r = 11 * K;
+  for (let i = S.comps.length - 1; i >= 0; i--){
+    const c = S.comps[i];
+    if (c.type !== 'custom') continue;
+    const b = compBox(c);
+    const gx = snap(wx), gy = snap(wy);
+    const onV = (Math.abs(gx - b.x0) < 0.5 || Math.abs(gx - b.x1) < 0.5) && gy > b.y0 + 0.5 && gy < b.y1 - 0.5;
+    const onH = (Math.abs(gy - b.y0) < 0.5 || Math.abs(gy - b.y1) < 0.5) && gx > b.x0 + 0.5 && gx < b.x1 - 0.5;
+    if (!onV && !onH) continue;
+    if (Math.hypot(gx - wx, gy - wy) > r) continue;
+    const a = c.rot * Math.PI / 2;
+    const cs = Math.round(Math.cos(a)), sn = Math.round(Math.sin(a));
+    const fx = c.fx === -1 ? -1 : 1, fy = c.fy === -1 ? -1 : 1;
+    const dx = (gx - c.x) * fx, dy = (gy - c.y) * fy;
+    const lx = (dx*cs + dy*sn) / G, ly = (-dx*sn + dy*cs) / G;
+    const hw = compW(c) / 2, hh = compH(c) / 2;
+    let side, k;
+    if (Math.abs(Math.abs(lx) - hw) < 0.26){ side = lx < 0 ? 'left' : 'right'; k = ly; }
+    else if (Math.abs(Math.abs(ly) - hh) < 0.26){ side = ly < 0 ? 'top' : 'bottom'; k = lx; }
+    else continue;
+    return {c: c, side: side, k: Math.round(k * 2) / 2, x: gx, y: gy};
+  }
+  return null;
+}
+
+function ensurePin(c, side, k){
+  if (!Array.isArray(c.pins)) c.pins = [];
+  for (let i = 0; i < c.pins.length; i++){
+    const p = c.pins[i];
+    if (p && p.side === side && Math.abs(p.k - k) < 0.4) return i;
+  }
+  c.pins.push({side: side, k: k});
+  return c.pins.length - 1;
+}
+
+/* 局部（格）<-> 世界（像素） */
+function pinLocalToWorld(c, lx, ly){
+  const a = c.rot * Math.PI / 2;
+  const cs = Math.round(Math.cos(a)), sn = Math.round(Math.sin(a));
+  const fx = c.fx === -1 ? -1 : 1, fy = c.fy === -1 ? -1 : 1;
+  const tx = lx * G, ty = ly * G;
+  const rx = tx*cs - ty*sn, ry = tx*sn + ty*cs;
+  return [c.x + rx*fx, c.y + ry*fy];
+}
+function pinWorldToLocal(c, wx, wy){
+  const a = c.rot * Math.PI / 2;
+  const cs = Math.round(Math.cos(a)), sn = Math.round(Math.sin(a));
+  const fx = c.fx === -1 ? -1 : 1, fy = c.fy === -1 ? -1 : 1;
+  const dx = (wx - c.x) * fx, dy = (wy - c.y) * fy;
+  return [(dx*cs + dy*sn) / G, (-dx*sn + dy*cs) / G];
+}
+
+/* 尺寸/旋转/翻转之后，把自定义元件的接线柱重新对到网格点上 */
+function snapCustomPins(c){
+  if (!c || c.type !== 'custom' || !Array.isArray(c.pins)) return;
+  const hw = compW(c) / 2, hh = compH(c) / 2;
+  for (const p of c.pins){
+    if (!p || !p.side) continue;
+    const vert = (p.side === 'left' || p.side === 'right');
+    const maxK = (vert ? hh : hw) - 1;
+    if (maxK < 0.5) continue;
+    const loc = pinToLocal(c, p);
+    const w = pinLocalToWorld(c, loc[0], loc[1]);
+    const back = pinWorldToLocal(c, Math.round(w[0] / G) * G, Math.round(w[1] / G) * G);
+    let k = vert ? back[1] : back[0];
+    k = Math.round(k * 2) / 2;
+    p.k = clamp(k, -maxK, maxK);
+  }
+}
+
+function hitComp(wx, wy){
+  for (let i = S.comps.length - 1; i >= 0; i--){
+    const b = compBox(S.comps[i]);
+    if (wx >= b.x0 - 2 && wx <= b.x1 + 2 && wy >= b.y0 - 2 && wy <= b.y1 + 2) return S.comps[i];
+  }
+  return null;
+}
+
+function segDist(px, py, x1, y1, x2, y2){
+  const dx = x2 - x1, dy = y2 - y1;
+  const len2 = dx * dx + dy * dy;
+  let t = len2 ? ((px - x1) * dx + (py - y1) * dy) / len2 : 0;
+  t = clamp(t, 0, 1);
+  const qx = x1 + t * dx, qy = y1 + t * dy;
+  return Math.hypot(px - qx, py - qy);
+}
+
+function hitWire(wx, wy){
+  const r = 7 * K;
+  for (let i = S.wires.length - 1; i >= 0; i--){
+    const w = S.wires[i];
+    for (let j = 1; j < w.pts.length; j++){
+      if (segDist(wx, wy, w.pts[j-1][0], w.pts[j-1][1], w.pts[j][0], w.pts[j][1]) <= r) return w;
+    }
+  }
+  return null;
+}
+
+/* 按图层顺序从最上面往下找：元件和导线统一排序 */
+function hitTop(wx, wy){
+  ensureOrder();
+  for (let i = S.order.length - 1; i >= 0; i--){
+    const it = S.order[i];
+    if (it.k === 'c'){
+      const c = getComp(it.id);
+      if (c){
+        const b = compBox(c);
+        if (wx >= b.x0 - 2 && wx <= b.x1 + 2 && wy >= b.y0 - 2 && wy <= b.y1 + 2) return {kind:'comp', item:c};
+      }
+    } else {
+      const w = getWire(it.id);
+      if (w){
+        for (let j = 1; j < w.pts.length; j++){
+          if (segDist(wx, wy, w.pts[j-1][0], w.pts[j-1][1], w.pts[j][0], w.pts[j][1]) <= 7 * K) return {kind:'wire', item:w};
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/* 标注文字的命中 */
+function hitLabel(wx, wy){
+  ensureOrder();
+  for (let i = S.order.length - 1; i >= 0; i--){
+    const it = S.order[i];
+    if (it.k !== 'c') continue;
+    const c = getComp(it.id);
+    if (!c || !c.name || c.type === 'custom' || isWall(c)) continue;
+    const r = labelRectOf(c);
+    if (wx >= r.x0 && wx <= r.x1 && wy >= r.y0 && wy <= r.y1) return c;
+  }
+  return null;
+}
+
+function hitVertex(w, wx, wy){
+  const r = 9 * K;
+  for (let i = 0; i < w.pts.length; i++){
+    if (Math.hypot(w.pts[i][0] - wx, w.pts[i][1] - wy) <= r) return i;
+  }
+  return -1;
+}
+
+/* 元件和导线共用的图层顺序：补全/清理 S.order，返回它在顺序里的下标 */
+function ensureOrder(){
+  const compIds = new Set(S.comps.map(c => c.id));
+  const wireIds = new Set(S.wires.map(w => w.id));
+  const seen = new Set();
+  const out = [];
+  for (const it of (Array.isArray(S.order) ? S.order : [])){
+    if (!it || (it.k !== 'c' && it.k !== 'w')) continue;
+    if (it.k === 'c' ? !compIds.has(it.id) : !wireIds.has(it.id)) continue;
+    const key = it.k + ':' + it.id;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({k: it.k, id: it.id});
+  }
+  for (const c of S.comps){
+    const key = 'c:' + c.id;
+    if (!seen.has(key)){ seen.add(key); out.push({k:'c', id:c.id}); }
+  }
+  for (const w of S.wires){
+    const key = 'w:' + w.id;
+    if (!seen.has(key)){ seen.add(key); out.push({k:'w', id:w.id}); }
+  }
+  S.order = out;
+}
+function orderIndexOf(kind, id){
+  ensureOrder();
+  return S.order.findIndex(function(it){ return it.k === kind && it.id === id; });
+}
+
+/* ============================ 撤销 / 重做 ============================ */
+const snapshot = () => JSON.stringify({comps:S.comps, wires:S.wires, order:S.order});
+
+/* 是否有未保存的修改；桌面壳会据此在关闭时提示保存 */
+let dirty = false;
+function setDirty(v){
+  v = !!v;
+  if (dirty === v) return;
+  dirty = v;
+  if (hostWebView) hostWebView.postMessage({cmd:'dirty', dirty: v ? 1 : 0});
+  try { document.title = (v ? '● ' : '') + '电路图绘制器'; } catch (e) {}
+}
+
+function pushUndo(){
+  undoStack.push(snapshot());
+  if (undoStack.length > 120) undoStack.shift();
+  redoStack.length = 0;
+  setDirty(true);
+  refresh();
+}
+
+function restoreState(json){
+  const d = JSON.parse(json);
+  S.comps = d.comps;
+  S.wires = d.wires;
+  S.order = Array.isArray(d.order) ? d.order : [];
+  ensureOrder();
+  S.sel = null;
+  S.draft = null;
+  S.tool = null;
+  document.querySelectorAll('.pal').forEach(el => el.classList.remove('on'));
+  board.style.cursor = 'default';
+  draw(); refresh();
+}
+
+function undo(){
+  if (!undoStack.length) return;
+  redoStack.push(snapshot());
+  restoreState(undoStack.pop());
+  setDirty(true);
+}
+
+function redo(){
+  if (!redoStack.length) return;
+  undoStack.push(snapshot());
+  restoreState(redoStack.pop());
+  setDirty(true);
+}
+
+/* ============================ 编辑操作 ============================ */
+function addComponent(type, wx, wy){
+  pushUndo();
+  const c = {
+    id: 'c' + (seq++),
+    type: type,
+    x: snapOr(wx),
+    y: snapOr(wy),
+    rot: 0,
+    name: '',
+    closed: false,
+    fx: 1,
+    fy: 1
+  };
+  if (type === 'custom'){ c.w = 4; c.h = 2; c.pins = []; }
+  if (type === 'rheostat'){ c.ports = 'left'; }
+  if (type === 'wall' || type === 'wallbox'){ c.w = 6; c.h = 1; }
+  snapWallBox(c);
+  S.comps.push(c);
+  if (!Array.isArray(S.order)) S.order = [];
+  S.order.push({k:'c', id:c.id});
+  if (type === 'wall' || type === 'wallbox') rerouteAllWalls();
+  S.sel = {kind:'comp', id:c.id};
+  S.tool = null;
+  document.querySelectorAll('.pal').forEach(el => el.classList.remove('on'));
+  board.style.cursor = 'default';
+  draw(); refresh();
+}
+
+function deleteCompById(id){
+  const gone = new Set(S.wires.filter(w => (w.from && w.from.c === id) || (w.to && w.to.c === id)).map(w => w.id));
+  S.comps = S.comps.filter(c => c.id !== id);
+  S.wires = S.wires.filter(w => !gone.has(w.id));
+  S.order = (Array.isArray(S.order) ? S.order : []).filter(function(it){
+    return !(it.k === 'c' && it.id === id) && !(it.k === 'w' && gone.has(it.id));
+  });
+}
+
+function deleteSel(){
+  if (!S.sel) return;
+  pushUndo();
+  const id = S.sel.id;
+  if (S.sel.kind === 'comp') deleteCompById(id);
+  else {
+    S.wires = S.wires.filter(w => w.id !== id);
+    S.order = (Array.isArray(S.order) ? S.order : []).filter(it => !(it.k === 'w' && it.id === id));
+  }
+  S.sel = null;
+  draw(); refresh();
+}
+
+function rotateSel(dir){
+  if (!S.sel || S.sel.kind !== 'comp') return;
+  const c = getComp(S.sel.id);
+  if (!c) return;
+  pushUndo();
+  c.rot = ((c.rot + (dir || 1)) % 4 + 4) % 4;
+  snapWallBox(c);
+  snapCustomPins(c);
+  syncWires(true);
+  simplifyWires();
+  rerouteAllWalls();
+  draw(); refresh();
+}
+
+function flipSel(axis){
+  if (!S.sel || S.sel.kind !== 'comp') return;
+  const c = getComp(S.sel.id);
+  if (!c) return;
+  pushUndo();
+  if (axis === 'v') c.fy = (c.fy === -1 ? 1 : -1);
+  else c.fx = (c.fx === -1 ? 1 : -1);
+  snapWallBox(c);
+  snapCustomPins(c);
+  syncWires(true);
+  simplifyWires();
+  rerouteAllWalls();
+  draw(); refresh();
+}
+
+/* 图层：在统一的 S.order 里前后挪一位，元件和导线都能调 */
+function compIndex(id){
+  return S.comps.findIndex(function(c){ return c.id === id; });
+}
+
+function raiseSel(){
+  if (!S.sel) return;
+  const i = orderIndexOf(S.sel.kind === 'comp' ? 'c' : 'w', S.sel.id);
+  if (i < 0 || i >= S.order.length - 1) return;
+  pushUndo();
+  const t = S.order[i];
+  S.order[i] = S.order[i + 1];
+  S.order[i + 1] = t;
+  draw(); refresh();
+}
+
+function lowerSel(){
+  if (!S.sel) return;
+  const i = orderIndexOf(S.sel.kind === 'comp' ? 'c' : 'w', S.sel.id);
+  if (i <= 0) return;
+  pushUndo();
+  const t = S.order[i];
+  S.order[i] = S.order[i - 1];
+  S.order[i - 1] = t;
+  draw(); refresh();
+}
+
+function openLabelOfSel(){
+  if (!S.sel || S.sel.kind !== 'comp') return;
+  const c = getComp(S.sel.id);
+  if (c) editComponent(c);
+}
+
+/* ============================ 导线走向：只允许横平竖直 ============================ */
+/* 端子的朝外方向（考虑旋转与镜像）；节点没有方向 */
+function termNormal(c, i){
+  const t = termsOf(c)[i];
+  if (!t) return null;
+  let nx = 0, ny = 0;
+  if (c.type === 'custom' && c.pins && c.pins[i]){
+    /* 自定义元件按接线柱所在的那条边算朝外方向 */
+    const side = c.pins[i].side;
+    if (side === 'left') nx = -1;
+    else if (side === 'right') nx = 1;
+    else if (side === 'top') ny = -1;
+    else ny = 1;
+  } else {
+    const ax = Math.abs(t[0]), ay = Math.abs(t[1]);
+    if (ax === 0 && ay === 0) return null;
+    if (ax >= ay) nx = t[0] >= 0 ? 1 : -1;
+    else ny = t[1] >= 0 ? 1 : -1;
+  }
+  const a = c.rot * Math.PI / 2, cs = Math.cos(a), sn = Math.sin(a);
+  const rx = nx*cs - ny*sn, ry = nx*sn + ny*cs;
+  return [Math.round(rx*(c.fx === -1 ? -1 : 1)), Math.round(ry*(c.fy === -1 ? -1 : 1))];
+}
+
+function normalOf(t){
+  const c = getComp(t.c);
+  return c ? termNormal(c, t.t) : null;
+}
+
+/* 在两个候选拐点里挑一个，避免导线从元件内部穿出去 */
+function pickElbow(a, b, na, nb){
+  const e1 = [b[0], a[1]], e2 = [a[0], b[1]];
+  const score = function(e){
+    let s = 0;
+    const dx1 = e[0] - a[0], dy1 = e[1] - a[1];
+    const dx2 = b[0] - e[0], dy2 = b[1] - e[1];
+    const l1 = Math.hypot(dx1, dy1) || 1, l2 = Math.hypot(dx2, dy2) || 1;
+    if (na){
+      const d = (dx1*na[0] + dy1*na[1]) / l1;      // 离开端子：向外为正
+      s -= 2 * d;
+      if (d < 0) s += 6;
+    }
+    if (nb){
+      const d = (dx2*nb[0] + dy2*nb[1]) / l2;      // 到达端子：从外向里为正
+      s += 3 * d;
+      if (d > 0) s += 6;
+    }
+    return s;
+  };
+  return score(e1) <= score(e2) ? e1 : e2;
+}
+
+/* 从 a 到 b 的直角走线；na/nb 是两端端子的朝外方向（可为空） */
+function orthoBetween(a, b, na, nb){
+  if (a[0] === b[0] && a[1] === b[1]) return [];
+  if (a[0] === b[0] || a[1] === b[1]) return [[b[0], b[1]]];
+  const e = pickElbow(a, b, na || null, nb || null);
+  return [[e[0], e[1]], [b[0], b[1]]];
+}
+
+/* 把任意点列改成横平竖直的点列 */
+function orthoFix(pts){
+  const out = [];
+  for (const p of pts){
+    if (!out.length){ out.push([p[0], p[1]]); continue; }
+    const seg = orthoBetween(out[out.length - 1], p);
+    for (const s of seg) out.push(s);
+  }
+  return out;
+}
+
+/* 去掉重复点和共线的中间点 */
+function simplifyPts(pts){
+  const out = [];
+  for (const p of pts){
+    if (out.length && out[out.length - 1][0] === p[0] && out[out.length - 1][1] === p[1]) continue;
+    out.push([p[0], p[1]]);
+  }
+  for (let i = out.length - 2; i >= 1; i--){
+    const a = out[i-1], b = out[i], c = out[i+1];
+    if ((a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1])) out.splice(i, 1);
+  }
+  return out;
+}
+
+/* 把端子接点移到新位置，并让相邻拐点跟着走，保持横平竖直且不越加越多 */
+function placeEnd(w, idx, np, repair, n){
+  const pts = w.pts;
+  pts[idx] = [np[0], np[1]];
+  if (!repair) return;
+  const len = pts.length;
+  if (len < 2) return;
+
+  /* 只剩两个点：线变斜了就补一个拐点 */
+  if (len === 2){
+    const other = pts[idx === 0 ? 1 : 0];
+    if (np[0] === other[0] || np[1] === other[1]) return;
+    const e = idx === 0 ? orthoBetween(np, other, n, null)[0] : orthoBetween(other, np, null, n)[0];
+    if (idx === 0) pts.splice(1, 0, [e[0], e[1]]);
+    else pts.splice(pts.length - 1, 0, [e[0], e[1]]);
+    return;
+  }
+
+  /* 已有拐点：挪动相邻拐点，而不是新加点 */
+  const j = idx === 0 ? 1 : len - 2;
+  const k = idx === 0 ? 2 : len - 3;
+  const a = pts[j];
+  if (np[0] === a[0] || np[1] === a[1]) return;
+  if (k < 0 || k >= len) return;
+  const b = pts[k];
+  const e = idx === 0 ? pickElbow(np, b, n, null) : pickElbow(b, np, null, n);
+  pts[j] = [e[0], e[1]];
+}
+
+function syncWires(repair){
+  for (const w of S.wires){
+    if (w.from) placeEnd(w, 0, termWorldById(w.from), repair, normalOf(w.from));
+    if (w.to) placeEnd(w, w.pts.length - 1, termWorldById(w.to), repair, normalOf(w.to));
+  }
+}
+
+function simplifyWires(){
+  for (const w of S.wires) w.pts = simplifyPts(w.pts);
+}
+
+/* ============================ 墙：导线绕行 ============================ */
+function wallRects(){
+  const out = [];
+  for (const c of S.comps) if (isWall(c)) out.push(compBox(c));
+  return out;
+}
+
+function segHitsRect(a, b, r, m){
+  const x0 = r.x0 - m, x1 = r.x1 + m, y0 = r.y0 - m, y1 = r.y1 + m;
+  if (a[1] === b[1]){
+    if (a[1] <= y0 || a[1] >= y1) return false;
+    const lo = Math.min(a[0], b[0]), hi = Math.max(a[0], b[0]);
+    return hi > x0 && lo < x1;
+  }
+  if (a[0] === b[0]){
+    if (a[0] <= x0 || a[0] >= x1) return false;
+    const lo = Math.min(a[1], b[1]), hi = Math.max(a[1], b[1]);
+    return hi > y0 && lo < y1;
+  }
+  return false;
+}
+
+/* 在网格上做 A* 绕开墙，返回点列（含起止点） */
+function astarRoute(a, b, walls){
+  const ax = Math.round(a[0] / G), ay = Math.round(a[1] / G);
+  const bx = Math.round(b[0] / G), by = Math.round(b[1] / G);
+  if (ax === bx && ay === by) return null;
+
+  let minX = Math.min(ax, bx) - 2, maxX = Math.max(ax, bx) + 2;
+  let minY = Math.min(ay, by) - 2, maxY = Math.max(ay, by) + 2;
+  for (const w of walls){
+    const x0 = Math.round(w.x0 / G), x1 = Math.round(w.x1 / G);
+    const y0 = Math.round(w.y0 / G), y1 = Math.round(w.y1 / G);
+    if (x1 < minX || x0 > maxX || y1 < minY || y0 > maxY) continue;
+    minX = Math.min(minX, x0 - 2); maxX = Math.max(maxX, x1 + 2);
+    minY = Math.min(minY, y0 - 2); maxY = Math.max(maxY, y1 + 2);
+  }
+  const CW = maxX - minX + 1, CH = maxY - minY + 1;
+  if (CW * CH > 40000 || CW <= 0 || CH <= 0) return null;
+
+  const blocked = function(x, y){
+    const wx = x * G, wy = y * G;
+    if ((x === ax && y === ay) || (x === bx && y === by)) return false;
+    for (const r of walls){
+      if (wx > r.x0 - 10 && wx < r.x1 + 10 && wy > r.y0 - 10 && wy < r.y1 + 10) return true;
+    }
+    return false;
+  };
+
+  const idx = function(x, y, d){ return ((y - minY) * CW + (x - minX)) * 4 + d; };
+  const gScore = new Array(CW * CH * 4).fill(Infinity);
+  const came = new Array(CW * CH * 4).fill(-1);
+  const heap = [];
+  const push = function(node){
+    heap.push(node);
+    let i = heap.length - 1;
+    while (i > 0){
+      const p = (i - 1) >> 1;
+      if (heap[p].f <= heap[i].f) break;
+      const t = heap[p]; heap[p] = heap[i]; heap[i] = t;
+      i = p;
+    }
+  };
+  const pop = function(){
+    const top = heap[0];
+    const last = heap.pop();
+    if (heap.length){
+      heap[0] = last;
+      let i = 0;
+      for (;;){
+        const l = i * 2 + 1, r = l + 1;
+        let m = i;
+        if (l < heap.length && heap[l].f < heap[m].f) m = l;
+        if (r < heap.length && heap[r].f < heap[m].f) m = r;
+        if (m === i) break;
+        const t = heap[m]; heap[m] = heap[i]; heap[i] = t;
+        i = m;
+      }
+    }
+    return top;
+  };
+  const h = function(x, y){ return Math.abs(x - bx) + Math.abs(y - by); };
+
+  const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+  for (let d = 0; d < 4; d++){
+    const i = idx(ax, ay, d);
+    gScore[i] = 0;
+    push({x:ax, y:ay, d:d, f:h(ax, ay)});
+  }
+  let goalKey = -1;
+  while (heap.length){
+    const node = pop();
+    const k = idx(node.x, node.y, node.d);
+    if (node.g !== undefined && node.g > gScore[k]) continue;
+    if (node.x === bx && node.y === by){ goalKey = k; break; }
+    for (let d = 0; d < 4; d++){
+      const nx = node.x + DX[d], ny = node.y + DY[d];
+      if (nx < minX || nx > maxX || ny < minY || ny > maxY) continue;
+      if (blocked(nx, ny)) continue;
+      const base = gScore[k];
+      const step = base + 1 + (d === node.d ? 0 : 3);
+      const nk = idx(nx, ny, d);
+      if (step < gScore[nk]){
+        gScore[nk] = step;
+        came[nk] = k;
+        push({x:nx, y:ny, d:d, g:step, f:step + h(nx, ny)});
+      }
+    }
+  }
+  if (goalKey < 0) return null;
+
+  const path = [];
+  let cur = goalKey;
+  while (cur >= 0){
+    const cell = Math.floor(cur / 4);
+    const x = (cell % CW) + minX, y = Math.floor(cell / CW) + minY;
+    path.push([x * G, y * G]);
+    cur = came[cur];
+  }
+  path.reverse();
+  return simplifyPts(path);
+}
+
+/* 把点列里穿过墙的线段换成绕行的折线 */
+function detourPts(pts, walls){
+  if (!walls.length) return pts;
+  let cur = pts;
+  for (let pass = 0; pass < 3; pass++){
+    let changed = false;
+    const out = [cur[0]];
+    for (let i = 1; i < cur.length; i++){
+      const a = out[out.length - 1], b = cur[i];
+      let hit = false;
+      for (const r of walls){
+        if (segHitsRect(a, b, r, 0)){ hit = true; break; }
+      }
+      if (hit){
+        const path = astarRoute(a, b, walls);
+        if (path && path.length > 2){
+          for (let k = 1; k < path.length; k++) out.push(path[k]);
+          changed = true;
+          continue;
+        }
+      }
+      out.push(b);
+    }
+    cur = simplifyPts(out);
+    if (!changed) break;
+  }
+  return cur;
+}
+
+function rerouteAllWalls(){
+  const walls = wallRects();
+  if (!walls.length) return;
+  for (const w of S.wires){
+    const next = detourPts(w.pts, walls);
+    if (next.length !== w.pts.length || next.some(function(p, i){ return p[0] !== w.pts[i][0] || p[1] !== w.pts[i][1]; })){
+      w.pts = next;
+    }
+  }
+}
+
+function rerouteWalls(w){
+  const walls = wallRects();
+  if (!walls.length) return;
+  w.pts = detourPts(w.pts, walls);
+}
+
+function insertVertex(w, wx, wy){
+  let best = Infinity, bi = 1, bp = null;
+  for (let i = 1; i < w.pts.length; i++){
+    const a = w.pts[i-1], b = w.pts[i];
+    const d = segDist(wx, wy, a[0], a[1], b[0], b[1]);
+    if (d < best){
+      best = d; bi = i;
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const len2 = dx*dx + dy*dy;
+      let t = len2 ? ((wx - a[0]) * dx + (wy - a[1]) * dy) / len2 : 0;
+      t = clamp(t, 0, 1);
+      bp = [a[0] + t*dx, a[1] + t*dy];
+    }
+  }
+  if (!bp) return;
+  pushUndo();
+  w.pts.splice(bi, 0, [snapOr(bp[0]), snapOr(bp[1])]);
+  S.sel = {kind:'wire', id:w.id};
+  draw(); refresh();
+}
+
+/* ============================ 导线绘制 ============================ */
+function startDraft(t, wx, wy){
+  S.draft = {
+    from: {c:t.c, t:t.t},
+    pts: [termWorldById(t)],
+    cursor: [snapOr(wx), snapOr(wy)]
+  };
+  S.sel = null;
+  draw(); refresh();
+}
+
+function finishDraft(t){
+  const d = S.draft;
+  if (!d) return;
+  let pts = d.pts.slice();
+  const end = t ? termWorldById(t) : d.cursor.slice();
+  const na = pts.length === 1 ? normalOf(d.from) : null;
+  const nb = t ? normalOf(t) : null;
+  const seg = orthoBetween(pts[pts.length - 1], end, na, nb);
+  for (const s of seg) pts.push(s);
+  pts = simplifyPts(pts);
+  S.draft = null;
+  if (pts.length < 2){ draw(); refresh(); return; }
+  pushUndo();
+  const wire = {
+    id: 'w' + (seq++),
+    pts: pts,
+    from: {c:d.from.c, t:d.from.t},
+    to: t ? {c:t.c, t:t.t} : null
+  };
+  rerouteWalls(wire);
+  S.wires.push(wire);
+  if (!Array.isArray(S.order)) S.order = [];
+  S.order.push({k:'w', id:wire.id});
+  S.sel = {kind:'wire', id:wire.id};
+  draw(); refresh();
+}
+
+function cancelAll(){
+  if (S.draft){ S.draft = null; draw(); refresh(); return; }
+  if (S.tool){
+    S.tool = null;
+    document.querySelectorAll('.pal').forEach(el => el.classList.remove('on'));
+    board.style.cursor = 'default';
+    draw(); refresh(); return;
+  }
+  if (S.sel){ S.sel = null; draw(); refresh(); }
+}
+
+/* ============================ 界面反馈 ============================ */
+function hintText(){
+  if (S.tool) return '点击画布放置「' + DEFS[S.tool].name + '」 · Esc 取消';
+  if (S.draft) return '点击网格添加拐点 · 点另一个端子完成连接 · 双击或回车结束 · Esc 取消';
+  return '';
+}
+
+/* 护眼模式：米黄底 + 暖黑线，只影响屏幕，不影响导出的 PNG */
+let eyeOn = false;
+function setEye(on){
+  eyeOn = !!on;
+  document.body.classList.toggle('eye', eyeOn);
+  if (eyeOn){
+    INK = '#2f2a22'; PAPER = '#f5efdf';
+    GRID_A = 'rgba(60,50,35,0.12)'; GRID_B = 'rgba(60,50,35,0.24)';
+  } else {
+    INK = '#000'; PAPER = '#fff';
+    GRID_A = 'rgba(0,0,0,0.07)'; GRID_B = 'rgba(0,0,0,0.15)';
+  }
+  const btn = $('#btn-eye');
+  if (btn) btn.classList.toggle('on', eyeOn);
+  try { localStorage.setItem('pcdd.eye', eyeOn ? '1' : '0'); } catch (e) {}
+  draw();
+}
+
+function refresh(){
+  $('#btn-undo').disabled = undoStack.length === 0;
+  $('#btn-redo').disabled = redoStack.length === 0;
+  const hasComp = !!(S.sel && S.sel.kind === 'comp');
+  $('#btn-rot').disabled = !hasComp;
+  $('#btn-flip-h').disabled = !hasComp;
+  $('#btn-flip-v').disabled = !hasComp;
+  $('#btn-label').disabled = !hasComp;
+  $('#btn-del').disabled = !S.sel;
+  const ci = S.sel ? orderIndexOf(S.sel.kind === 'comp' ? 'c' : 'w', S.sel.id) : -1;
+  $('#btn-up').disabled = ci < 0 || ci >= S.order.length - 1;
+  $('#btn-down').disabled = ci <= 0;
+  $('#hint').textContent = hintText();
+  $('#stat').textContent = '缩放 ' + Math.round(view.z * 100) + '% · 元件 ' + S.comps.length + ' · 导线 ' + S.wires.length;
+}
+
+/* ============================ 对话框 ============================ */
+function openModal(title, bodyEl, buttons){
+  return new Promise(function(resolve){
+    const ov = document.createElement('div');
+    ov.className = 'overlay';
+    const dlg = document.createElement('div');
+    dlg.className = 'dialog';
+
+    const head = document.createElement('div');
+    head.className = 'dlg-head';
+    head.textContent = title;
+
+    const body = document.createElement('div');
+    body.className = 'dlg-body';
+    body.appendChild(bodyEl);
+
+    const foot = document.createElement('div');
+    foot.className = 'dlg-foot';
+
+    let done = false;
+    function close(v){
+      if (done) return;
+      done = true;
+      document.removeEventListener('keydown', onKey, true);
+      ov.remove();
+      resolve(v);
+    }
+    function onKey(e){
+      if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); close(null); }
+      else if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT'){
+        e.preventDefault(); close(primaryValue);
+      }
+    }
+    let primaryValue = null;
+
+    for (const b of buttons){
+      const btn = document.createElement('button');
+      btn.className = 'btn' + (b.cls ? ' ' + b.cls : '');
+      btn.textContent = b.label;
+      btn.addEventListener('click', function(){ close(b.value); });
+      foot.appendChild(btn);
+      if (b.cls === 'primary') primaryValue = b.value;
+    }
+
+    ov.addEventListener('mousedown', function(e){ if (e.target === ov) close(null); });
+    document.addEventListener('keydown', onKey, true);
+
+    dlg.appendChild(head);
+    dlg.appendChild(body);
+    dlg.appendChild(foot);
+    ov.appendChild(dlg);
+    document.body.appendChild(ov);
+
+    const first = body.querySelector('input');
+    if (first) setTimeout(function(){ first.focus(); if (first.select) first.select(); }, 0);
+  });
+}
+
+function field(label, value){
+  const wrap = document.createElement('label');
+  wrap.className = 'fld';
+  const sp = document.createElement('span');
+  sp.textContent = label;
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.maxLength = 16;
+  inp.value = value || '';
+  wrap.appendChild(sp);
+  wrap.appendChild(inp);
+  return {el:wrap, input:inp};
+}
+
+function confirmBox(title, msg, okLabel){
+  const wrap = document.createElement('div');
+  const p = document.createElement('div');
+  p.className = 'msg';
+  p.textContent = msg;
+  wrap.appendChild(p);
+  return openModal(title, wrap, [
+    {label:'取消', value:false},
+    {label:okLabel || '确定', value:true, cls:'primary'}
+  ]);
+}
+
+/* 有未保存修改时的提示：保存 / 不保存 / 取消；返回 true 表示可以继续 */
+async function askSaveOrDiscard(title){
+  const wrap = document.createElement('div');
+  const p = document.createElement('div');
+  p.className = 'msg';
+  p.textContent = '当前画布有未保存的修改，是否保存？';
+  wrap.appendChild(p);
+  const r = await openModal(title || '未保存的修改', wrap, [
+    {label:'不保存', value:'discard'},
+    {label:'取消', value:null},
+    {label:'保存', value:'save', cls:'primary'}
+  ]);
+  if (r === 'save') return await saveFile(false);
+  if (r === 'discard') return true;
+  return false;
+}
+
+async function editComponent(c){
+  const wrap = document.createElement('div');
+  /* 名称输入框、预览框、提示之间留出间隔 */
+  wrap.style.display = 'flex';
+  wrap.style.flexDirection = 'column';
+  wrap.style.gap = '12px';
+
+  const f1 = field('名称', c.name);
+  f1.input.maxLength = 24;
+  wrap.appendChild(f1.el);
+
+  const prev = document.createElement('canvas');
+  prev.width = 320 * dpr;
+  prev.height = 44 * dpr;
+  /* 全局 box-sizing 为 border-box，这里把 2px 边框算进去，保证内容区正好 320x44 */
+  prev.style.width = '324px';
+  prev.style.height = '48px';
+  prev.style.display = 'block';
+  prev.style.border = '2px solid #000';
+  wrap.appendChild(prev);
+
+  const hint = document.createElement('div');
+  hint.className = 'hint';
+  hint.textContent = '用 _ 写下标、^ 写上标，例如 R_1、U_{额}';
+  wrap.appendChild(hint);
+
+  const pg = prev.getContext('2d');
+  const drawPrev = function(){
+    pg.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pg.fillStyle = PAPER;
+    pg.fillRect(0, 0, 320, 44);
+    if (f1.input.value) drawRichText(pg, f1.input.value, 160, 28, 22, false, 296);
+  };
+  f1.input.addEventListener('input', drawPrev);
+  drawPrev();
+
+  let selPorts = null;
+  if (c.type === 'rheostat'){
+    const fw = document.createElement('label');
+    fw.className = 'fld';
+    const sp = document.createElement('span');
+    sp.textContent = '接线柱';
+    const se = document.createElement('select');
+    se.className = 'sel';
+    [['both', '两端都接'], ['left', '只有一端（左端）'], ['right', '只有一端（右端）']].forEach(function(pair){
+      const o = document.createElement('option');
+      o.value = pair[0];
+      o.textContent = pair[1];
+      se.appendChild(o);
+    });
+    se.value = portsOf(c);
+    fw.appendChild(sp);
+    fw.appendChild(se);
+    wrap.appendChild(fw);
+    selPorts = se;
+  }
+
+  let chk = null;
+  if (c.type === 'switch'){
+    const lab = document.createElement('label');
+    lab.className = 'chk';
+    const inp = document.createElement('input');
+    inp.type = 'checkbox';
+    inp.checked = !!c.closed;
+    lab.appendChild(inp);
+    lab.appendChild(document.createTextNode('开关处于闭合状态'));
+    wrap.appendChild(lab);
+    chk = inp;
+  }
+
+  const r = await openModal('元件设置 · ' + DEFS[c.type].name, wrap, [
+    {label:'删除', value:'del'},
+    {label:'取消', value:null},
+    {label:'确定', value:'ok', cls:'primary'}
+  ]);
+  if (r === 'del'){
+    pushUndo();
+    deleteCompById(c.id);
+    S.sel = null;
+    draw(); refresh();
+  } else if (r === 'ok'){
+    const name = f1.input.value.trim();
+    const closed = chk ? chk.checked : !!c.closed;
+    const ports = selPorts ? selPorts.value : portsOf(c);
+    if (name !== c.name || closed !== !!c.closed || ports !== portsOf(c)){
+      pushUndo();
+      const oldPorts = portsOf(c);
+      c.name = name;
+      c.closed = closed;
+      if (ports !== oldPorts) remapPorts(c, ports);
+      fixWireTerms();
+      draw(); refresh();
+    }
+  }
+}
+
+/* 接线柱数量变化后，去掉指向不存在端子的连接 */
+function fixWireTerms(){
+  for (const w of S.wires){
+    if (w.from){
+      const c = getComp(w.from.c);
+      if (!c || w.from.t >= termsOf(c).length) w.from = null;
+    }
+    if (w.to){
+      const c = getComp(w.to.c);
+      if (!c || w.to.t >= termsOf(c).length) w.to = null;
+    }
+  }
+}
+
+/* ============================ 提示条 ============================ */
+let toastEl = null, toastTimer = 0;
+function toast(msg, strong){
+  if (!toastEl){
+    toastEl = document.createElement('div');
+    toastEl.className = 'toast';
+    document.body.appendChild(toastEl);
+  }
+  toastEl.className = 'toast' + (strong ? ' saved' : '');
+  toastEl.textContent = msg;
+  toastEl.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toastEl.style.display = 'none'; }, strong ? 3200 : 1900);
+}
+
+/* 保存成功的明显提示 */
+function showSaved(msg){
+  toast('✓ ' + msg, true);
+}
+
+/* ============================ 视图 ============================ */
+function contentBox(){
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const add = function(x, y){
+    if (x < x0) x0 = x;
+    if (y < y0) y0 = y;
+    if (x > x1) x1 = x;
+    if (y > y1) y1 = y;
+  };
+  for (const c of S.comps){
+    const b = compBox(c);
+    add(b.x0, b.y0); add(b.x1, b.y1);
+    if (c.name && c.type !== 'custom' && !isWall(c)){
+      const r = labelRectOf(c);
+      add(r.x0, r.y0); add(r.x1, r.y1);
+    } else {
+      add(b.x0, b.y1 + 4); add(b.x1, b.y1 + 4);
+    }
+  }
+  for (const w of S.wires) for (const p of w.pts) add(p[0], p[1]);
+  if (x0 === Infinity) return null;
+  return {x0:x0, y0:y0, x1:x1, y1:y1, w:x1 - x0, h:y1 - y0};
+}
+
+function fitView(){
+  const b = contentBox();
+  if (!b){
+    view.x = W / 2; view.y = H / 2; view.z = 1;
+    draw(); refresh();
+    return;
+  }
+  const pad = 70;
+  let z = Math.min((W - pad * 2) / Math.max(b.w, 1), (H - pad * 2) / Math.max(b.h, 1));
+  z = clamp(z, 0.4, 1.5);
+  view.z = z;
+  view.x = W / 2 - (b.x0 + b.x1) / 2 * z;
+  view.y = H / 2 - (b.y0 + b.y1) / 2 * z;
+  draw(); refresh();
+}
+
+/* ============================ 文件 ============================ */
+function stamp(){
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes());
+}
+
+/* ============================ 桌面宿主桥接（C++ + WebView2） ============================ */
+const hostWebView = (window.chrome && window.chrome.webview) ? window.chrome.webview : null;
+let hostSeq = 0;
+const hostWaiters = new Map();
+if (hostWebView){
+  hostWebView.addEventListener('message', function(ev){
+    const d = ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.cmd === 'askClose'){
+      /* 桌面壳要关闭窗口且画布有未保存修改：用程序自己的对话框问一下 */
+      (async function(){
+        const ok = await askSaveOrDiscard('关闭程序');
+        hostWebView.postMessage({cmd: 'closeChoice', choice: ok ? 1 : 0});
+      })();
+      return;
+    }
+    if (!d.id) return;
+    const w = hostWaiters.get(d.id);
+    if (!w) return;
+    hostWaiters.delete(d.id);
+    w(d);
+  });
+}
+function hostCall(msg){
+  return new Promise(function(resolve){
+    if (!hostWebView){ resolve(null); return; }
+    const id = ++hostSeq;
+    const o = {};
+    for (const k in msg) o[k] = msg[k];
+    o.id = id;
+    hostWaiters.set(id, resolve);
+    hostWebView.postMessage(o);
+  });
+}
+function utf8ToB64(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+function b64ToUtf8(b64){
+  const bin = atob(b64 || '');
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function bytesToB64(bytes){
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+function download(blob, filename){
+  if (hostWebView){
+    blob.arrayBuffer().then(function(buf){
+      return hostCall({cmd:'file', nameB64: utf8ToB64(filename), dataB64: bytesToB64(new Uint8Array(buf))});
+    }).then(function(r){
+      if (r && r.ok) toast('已保存：' + (b64ToUtf8(r.nameB64 || '') || '文件'));
+    });
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+
+/* 用 File System Access API 记住打开过的文件，保存时直接写回原文件。
+   注意：file:// 页面里这套 API 不可靠（保存时常报“没有权限在此位置中保存文件”），
+   所以用 file:// 打开时一律走文件输入框 + 下载，桌面版则由 C++ 壳提供原生对话框。 */
+let fileHandle = null;
+const canPickFiles = !!(window.showOpenFilePicker && window.showSaveFilePicker && location.protocol !== 'file:');
+
+async function openFileDialog(){
+  if (hostWebView){
+    const r = await hostCall({cmd:'open'});
+    if (!r || !r.ok) return;
+    const text = b64ToUtf8(r.dataB64 || '');
+    const name = b64ToUtf8(r.nameB64 || '') || 'file.json';
+    await loadFile(new File([text], name, {type:'application/json'}));
+    return;
+  }
+  if (!canPickFiles){ $('#file').click(); return; }
+  let h = null;
+  try {
+    const arr = await window.showOpenFilePicker({
+      multiple: false,
+      types: [{description: '电路图存档', accept: {'application/json': ['.json']}}]
+    });
+    h = arr && arr[0];
+  } catch (e){
+    return;   // 用户取消
+  }
+  if (!h) return;
+  const f = await h.getFile();
+  const ok = await loadFile(f);
+  if (ok) fileHandle = h;
+}
+
+async function writeJson(text, forcePicker){
+  if (!canPickFiles) return 'fallback';
+  try {
+    if (!forcePicker && fileHandle){
+      let perm = 'granted';
+      try { perm = await fileHandle.queryPermission({mode:'readwrite'}); } catch (e) {}
+      if (perm !== 'granted'){
+        try { perm = await fileHandle.requestPermission({mode:'readwrite'}); } catch (e) {}
+      }
+      if (perm !== 'granted') return 'fallback';
+      const w = await fileHandle.createWritable();
+      await w.write(text);
+      await w.close();
+      return 'saved:' + fileHandle.name;
+    }
+    const h = await window.showSaveFilePicker({
+      suggestedName: (fileHandle && fileHandle.name) || ('电路图_' + stamp() + '.json'),
+      types: [{description: '电路图存档', accept: {'application/json': ['.json']}}]
+    });
+    const w = await h.createWritable();
+    await w.write(text);
+    await w.close();
+    fileHandle = h;
+    return 'saved:' + h.name;
+  } catch (e){
+    if (e && e.name === 'AbortError') return 'cancel';
+    return 'fallback';
+  }
+}
+
+async function saveFile(forcePicker){
+  ensureOrder();
+  const data = {
+    app: 'pcdd-circuit',
+    version: 1,
+    savedAt: new Date().toISOString(),
+    nextId: seq,
+    comps: S.comps,
+    wires: S.wires,
+    order: S.order
+  };
+  const text = JSON.stringify(data, null, 2);
+  if (hostWebView){
+    const r = await hostCall({cmd:'save', saveAs: forcePicker ? 1 : 0, dataB64: utf8ToB64(text)});
+    if (r && r.ok){
+      setDirty(false);
+      showSaved('已保存到 ' + (b64ToUtf8(r.nameB64 || '') || '文件') + '：' + S.comps.length + ' 个元件，' + S.wires.length + ' 根导线');
+      return true;
+    }
+    if (r && r.err === 'write') toast('保存失败：无法写入该位置，请确认有写入权限后换一个位置试试');
+    return false;
+  }
+  const res = await writeJson(text, !!forcePicker);
+  if (res === 'cancel') return false;
+  if (res === 'fallback' && location.protocol === 'file:'){
+    /* file:// 下不走浏览器的文件访问 API，直接下载（保存到浏览器的下载位置） */
+    download(new Blob([text], {type:'application/json'}), (fileHandle && fileHandle.name) || ('电路图_' + stamp() + '.json'));
+    setDirty(false);
+    showSaved('已保存（下载）：' + S.comps.length + ' 个元件，' + S.wires.length + ' 根导线');
+    return true;
+  }
+  if (res && res.indexOf('saved:') === 0){
+    setDirty(false);
+    showSaved('已保存到 ' + res.slice(6) + '：' + S.comps.length + ' 个元件，' + S.wires.length + ' 根导线');
+    return true;
+  }
+  download(new Blob([text], {type:'application/json'}), (fileHandle && fileHandle.name) || ('电路图_' + stamp() + '.json'));
+  setDirty(false);
+  showSaved('已保存（下载）：' + S.comps.length + ' 个元件，' + S.wires.length + ' 根导线');
+  return true;
+}
+
+function exportPNG(){
+  const b = contentBox();
+  if (!b){ toast('画布还是空的，先放几个元件吧'); return; }
+  const pad = 32, sc = 2;
+  const w2 = Math.ceil((b.w + pad * 2) * sc);
+  const h2 = Math.ceil((b.h + pad * 2) * sc);
+  if (!isFinite(w2) || !isFinite(h2) || w2 <= 0 || h2 <= 0 || w2 * h2 > 60000000){
+    toast('图形尺寸异常，无法导出'); return;
+  }
+  const cv = document.createElement('canvas');
+  cv.width = w2;
+  cv.height = h2;
+  const g = cv.getContext('2d');
+  /* 导出透明底：不铺白底，白色填充一律改成透明，导出的图可以直接叠在别的东西上 */
+  const oldInk = INK, oldPaper = PAPER;
+  INK = '#000'; PAPER = CLEAR;
+  g.clearRect(0, 0, w2, h2);
+  g.setTransform(sc, 0, 0, sc, sc * (-b.x0 + pad), sc * (-b.y0 + pad));
+  g.strokeStyle = INK;
+  g.fillStyle = PAPER;
+  g.lineCap = 'butt';
+  g.lineJoin = 'miter';
+  SW = 1;
+  ensureOrder();
+  for (const it of S.order){
+    if (it.k === 'w'){ const w = getWire(it.id); if (w) drawWire(g, w); }
+    else { const c = getComp(it.id); if (c) drawComp(g, c); }
+  }
+  drawJunctions(g);
+  INK = oldInk; PAPER = oldPaper;
+  cv.toBlob(function(blob){
+    if (blob) download(blob, '电路图_' + stamp() + '.png');
+    else toast('导出失败');
+  }, 'image/png');
+}
+
+function sanitize(data){
+  const ids = new Set();
+  const comps = [];
+  let g = 1;
+  const src = Array.isArray(data.comps) ? data.comps : [];
+  for (const c of src){
+    if (!c || typeof c !== 'object' || !DEFS[c.type]) continue;
+    const id = String(c.id || ('c_' + (g++)));
+    if (ids.has(id)) continue;
+    ids.add(id);
+    const cw = {
+      id: id,
+      type: c.type,
+      x: isFinite(+c.x) ? +c.x : 0,
+      y: isFinite(+c.y) ? +c.y : 0,
+      rot: ((Math.round(+c.rot) || 0) % 4 + 4) % 4,
+      name: typeof c.name === 'string' ? c.name : '',
+      lbl: (c.lbl === undefined) ? 4 : (((Math.round(+c.lbl) || 0) % 8) + 8) % 8,
+      closed: !!c.closed,
+      fx: c.fx === -1 ? -1 : 1,
+      fy: c.fy === -1 ? -1 : 1
+    };
+    if (c.type === 'custom'){
+      cw.w = clamp(Math.round(+c.w) || 4, 1, 40);
+      cw.h = clamp(Math.round(+c.h) || 2, 1, 30);
+      /* 接线柱：新格式是 pins（边框上的格点）；旧存档只有 ports，转成左右中点 */
+      if (Array.isArray(c.pins)){
+        const pins = [];
+        for (const p of c.pins){
+          if (!p || typeof p !== 'object') continue;
+          const side = ['left','right','top','bottom'].indexOf(p.side) >= 0 ? p.side : null;
+          if (!side) continue;
+          const k = isFinite(+p.k) ? +p.k : 0;
+          pins.push({side: side, k: Math.round(k * 2) / 2});
+        }
+        cw.pins = pins;
+      } else {
+        const ports = (c.ports === 'left' || c.ports === 'right') ? c.ports
+          : (+c.terms === 1 ? 'left' : 'both');
+        const pins = [];
+        if (ports !== 'right') pins.push({side: 'left', k: 0});
+        if (ports !== 'left') pins.push({side: 'right', k: 0});
+        cw.pins = pins;
+      }
+    } else if (isWall(c)){
+      cw.w = clamp(Math.round(+c.w) || 6, 1, 40);
+      cw.h = 1;
+      snapWallBox(cw);
+    }
+    if (c.type === 'rheostat'){
+      cw.ports = (c.ports === 'left' || c.ports === 'right') ? c.ports : 'left';
+    }
+    snapWallBox(cw);
+    if (c.type === 'custom') snapCustomPins(cw);
+    comps.push(cw);
+  }
+  const wires = [];
+  const srcW = Array.isArray(data.wires) ? data.wires : [];
+  for (const w of srcW){
+    if (!w || !Array.isArray(w.pts)) continue;
+    const pts = [];
+    for (const p of w.pts){
+      if (Array.isArray(p) && p.length >= 2 && isFinite(+p[0]) && isFinite(+p[1])) pts.push([+p[0], +p[1]]);
+    }
+    if (pts.length < 2) continue;
+    const fix = function(t){
+      if (!t || !ids.has(String(t.c))) return null;
+      const c = comps.find(x => x.id === String(t.c));
+      const ti = Math.round(+t.t);
+      if (!c || !(ti >= 0) || ti >= termsOf(c).length) return null;
+      return {c:String(t.c), t:ti};
+    };
+    wires.push({
+      id: 'w' + (seq++),
+      pts: simplifyPts(orthoFix(pts)),
+      from: fix(w.from),
+      to: fix(w.to)
+    });
+  }
+  return {comps:comps, wires:wires};
+}
+
+/* 关于 */
+const APP_VERSION = '1.0.0';
+const APP_URL = 'https://github.com/MoZiMoZiMoZi/Physical-Circuit-Diagram-Designer';
+
+async function showAbout(){
+  const wrap = document.createElement('div');
+  wrap.style.display = 'flex';
+  wrap.style.flexDirection = 'column';
+  wrap.style.gap = '10px';
+  const line = function(txt, cls){
+    const d = document.createElement('div');
+    d.className = cls || 'about-line';
+    d.textContent = txt;
+    wrap.appendChild(d);
+    return d;
+  };
+  line('初中物理电路图绘制器（Pcdd）', 'about-title');
+  line('作者：MoZi · 版本 ' + APP_VERSION + ' · 许可证 MIT');
+  line('给初中物理用的电路图绘制小工具，用 AI 做的。');
+  const a = document.createElement('a');
+  a.className = 'about-link';
+  a.textContent = 'github.com/MoZiMoZiMoZi/Physical-Circuit-Diagram-Designer';
+  a.addEventListener('click', function(e){
+    e.preventDefault();
+    if (hostWebView) hostCall({cmd:'openUrl', url: APP_URL});
+    else { try { window.open(APP_URL, '_blank'); } catch (err) {} }
+  });
+  wrap.appendChild(a);
+  const r = await openModal('关于', wrap, [
+    {label:'删除数据', value:'clear'},
+    {label:'关闭', value:null, cls:'primary'}
+  ]);
+  if (r === 'clear'){
+    const ok = await confirmBox('删除数据', '将清除本程序的本地数据（护眼设置、WebView2 缓存等）并关闭程序。当前画布未保存的内容会丢失。', '删除并关闭');
+    if (!ok) return;
+    if (hostWebView){
+      hostCall({cmd:'clearData'});
+    } else {
+      try { localStorage.clear(); } catch (e) {}
+      location.reload();
+    }
+  }
+}
+
+/* 新建：空白画布，并断开与之前文件的关联 */
+async function newFile(){
+  if (dirty){
+    const go = await askSaveOrDiscard('新建');
+    if (!go) return;
+  } else if (S.comps.length || S.wires.length){
+    const ok = await confirmBox('新建', '当前画布内容会被替换（可以用撤销恢复）。', '新建');
+    if (!ok) return;
+  }
+  pushUndo();
+  S.comps = [];
+  S.wires = [];
+  S.order = [];
+  S.sel = null;
+  S.draft = null;
+  S.tool = null;
+  document.querySelectorAll('.pal').forEach(el => el.classList.remove('on'));
+  board.style.cursor = 'default';
+  fileHandle = null;
+  if (hostWebView) hostWebView.postMessage({cmd:'forgetFile'});
+  setDirty(false);
+  fitView();
+  toast('已新建空白画布');
+}
+
+async function loadFile(file){
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if (!data || data.app !== 'pcdd-circuit'){ toast('不是本程序的存档文件'); return false; }
+    if (dirty){
+      const go = await askSaveOrDiscard('打开存档');
+      if (!go) return false;
+    } else if (S.comps.length || S.wires.length){
+      const ok = await confirmBox('打开存档', '当前画布内容会被替换（可以用撤销恢复）。', '打开');
+      if (!ok) return false;
+    }
+    pushUndo();
+    const clean = sanitize(data);
+    S.comps = clean.comps;
+    S.wires = clean.wires;
+    S.order = Array.isArray(data.order) ? data.order : [];
+    ensureOrder();
+    syncWires(true);
+    simplifyWires();
+    rerouteAllWalls();
+    S.sel = null;
+    S.draft = null;
+    S.tool = null;
+    document.querySelectorAll('.pal').forEach(el => el.classList.remove('on'));
+    board.style.cursor = 'default';
+    if (isFinite(+data.nextId)) seq = Math.max(seq, +data.nextId);
+    fitView();
+    setDirty(false);
+    toast('已打开：' + S.comps.length + ' 个元件，' + S.wires.length + ' 根导线');
+    return true;
+  } catch (err){
+    toast('文件解析失败，请用本程序导出的 JSON');
+    return false;
+  }
+}
+
+/* ============================ 交互 ============================ */
+const mouse = {wx:null, wy:null, sx:0, sy:0};
+
+function setTool(type){
+  S.tool = (S.tool === type) ? null : type;
+  S.draft = null;
+  S.sel = null;
+  document.querySelectorAll('.pal').forEach(function(el){
+    el.classList.toggle('on', el.dataset.type === S.tool);
+  });
+  board.style.cursor = S.tool ? 'crosshair' : 'default';
+  draw(); refresh();
+}
+
+function startPan(e){
+  drag = {kind:'pan', sx:e.clientX, sy:e.clientY, ox:view.x, oy:view.y};
+  board.style.cursor = 'grabbing';
+}
+
+function onDown(e){
+  board.focus();
+  if (e.button === 2){
+    e.preventDefault();
+    cancelAll();
+    return;
+  }
+  if (e.button === 1){ e.preventDefault(); startPan(e); return; }
+  if (e.button !== 0) return;
+  e.preventDefault();
+
+  const p = toWorld(e.offsetX, e.offsetY);
+  const wx = p[0], wy = p[1];
+
+  if (S.tool){ addComponent(S.tool, wx, wy); return; }
+
+  if (S.draft){
+    const t = hitTerminal(wx, wy);
+    if (t && !(t.c === S.draft.from.c && t.t === S.draft.from.t)){
+      finishDraft(t);
+      return;
+    }
+    const bp = borderPinAt(wx, wy);
+    if (bp){
+      const idx = ensurePin(bp.c, bp.side, bp.k);
+      if (!(bp.c.id === S.draft.from.c && idx === S.draft.from.t)){
+        finishDraft({c: bp.c.id, t: idx});
+        return;
+      }
+    }
+    const np = [snapOr(wx), snapOr(wy)];
+    const last = S.draft.pts[S.draft.pts.length - 1];
+    const na = S.draft.pts.length === 1 ? normalOf(S.draft.from) : null;
+    const seg = orthoBetween(last, np, na, null);
+    for (const s of seg) S.draft.pts.push(s);
+    draw();
+    return;
+  }
+
+  const t = hitTerminal(wx, wy);
+  if (t){ startDraft(t, wx, wy); return; }
+
+  const bp = borderPinAt(wx, wy);
+  if (bp){
+    const idx = ensurePin(bp.c, bp.side, bp.k);
+    startDraft({c: bp.c.id, t: idx}, wx, wy);
+    return;
+  }
+
+  if (S.sel && S.sel.kind === 'wire'){
+    const w = getWire(S.sel.id);
+    if (w){
+      const vi = hitVertex(w, wx, wy);
+      if (vi >= 0){
+        drag = {kind:'vert', w:w, i:vi, moved:false, base:w.pts.map(function(p){ return [p[0], p[1]]; })};
+        return;
+      }
+    }
+  }
+
+  /* 自定义元件/墙：选中后拖四角可以改大小 */
+  if (S.sel && S.sel.kind === 'comp'){
+    const sc = getComp(S.sel.id);
+    if (sc && (sc.type === 'custom' || isWall(sc))){
+      const b = compBox(sc);
+      const corners = [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1]];
+      for (let i = 0; i < 4; i++){
+        if (Math.abs(wx - corners[i][0]) <= 10 * K && Math.abs(wy - corners[i][1]) <= 10 * K){
+          drag = {kind:'resize', c:sc, corner:i, moved:false};
+          board.style.cursor = 'nwse-resize';
+          return;
+        }
+      }
+    }
+  }
+
+  /* 拖标注：绕元件转到八个方位之一 */
+  const lc = hitLabel(wx, wy);
+  if (lc){
+    S.sel = {kind:'comp', id:lc.id};
+    drag = {kind:'label', c:lc, moved:false};
+    draw(); refresh();
+    return;
+  }
+
+  const top = hitTop(wx, wy);
+  if (top && top.kind === 'comp'){
+    const c = top.item;
+    S.sel = {kind:'comp', id:c.id};
+    drag = {
+      kind:'comp', c:c, dx:wx - c.x, dy:wy - c.y, moved:false,
+      wires: S.wires.map(function(w){
+        return {w:w, pts: w.pts.map(function(p){ return [p[0], p[1]]; })};
+      })
+    };
+    draw(); refresh();
+    return;
+  }
+  if (top && top.kind === 'wire'){
+    S.sel = {kind:'wire', id:top.item.id};
+    draw(); refresh();
+    return;
+  }
+
+  S.sel = null;
+  draw(); refresh();
+  startPan(e);
+}
+
+function onMove(e){
+  const p = toWorld(e.offsetX, e.offsetY);
+  mouse.wx = p[0]; mouse.wy = p[1];
+
+  if (drag && drag.kind === 'pan'){
+    view.x = drag.ox + (e.clientX - drag.sx);
+    view.y = drag.oy + (e.clientY - drag.sy);
+    draw();
+    return;
+  }
+
+  if (drag && drag.kind === 'label'){
+    if (!drag.moved){ pushUndo(); drag.moved = true; }
+    const c = drag.c;
+    const b = labelAnchorBox(c);
+    const mx = (b.x0 + b.x1) / 2, my = (b.y0 + b.y1) / 2;
+    const ang = Math.atan2(mouse.wx - mx, -(mouse.wy - my));
+    let dir = Math.round(ang / (Math.PI / 4));
+    dir = ((dir % 8) + 8) % 8;
+    if (labelDir(c) !== dir){ c.lbl = dir; draw(); }
+    return;
+  }
+
+  if (drag && drag.kind === 'comp'){
+    const c = drag.c;
+    const nx = snapOr(mouse.wx - drag.dx);
+    const ny = snapOr(mouse.wy - drag.dy);
+    if (nx !== c.x || ny !== c.y){
+      if (!drag.moved){ pushUndo(); drag.moved = true; }
+      c.x = nx; c.y = ny;
+      snapWallBox(c);
+      /* 每次都从拖动开始时备份的导线形状重算，避免拐点越积越多 */
+      for (const rec of drag.wires) rec.w.pts = rec.pts.map(function(p){ return [p[0], p[1]]; });
+      syncWires(true);
+      draw();
+    }
+    return;
+  }
+
+  if (drag && drag.kind === 'resize'){
+    if (!drag.moved){ pushUndo(); drag.moved = true; }
+    const c = drag.c;
+    const b = compBox(c);
+    const sx = (drag.corner % 2 === 0) ? -1 : 1;
+    const sy = (drag.corner < 2) ? -1 : 1;
+    const fixedX = sx < 0 ? b.x1 : b.x0;
+    const fixedY = sy < 0 ? b.y1 : b.y0;
+    const mx = snap(mouse.wx), my = snap(mouse.wy);
+    if (isWall(c)){
+      /* 墙的厚度固定 1 格，只改长度 */
+      if (c.rot % 2 === 0){
+        const len = clamp(Math.round(Math.abs(mx - fixedX) / G), 1, 40) * G;
+        c.x = (mx >= fixedX ? fixedX : fixedX - len) + len / 2;
+        c.y = b.y0 + b.h / 2;
+        c.w = len / G;
+      } else {
+        const len = clamp(Math.round(Math.abs(my - fixedY) / G), 1, 40) * G;
+        c.y = (my >= fixedY ? fixedY : fixedY - len) + len / 2;
+        c.x = b.x0 + b.w / 2;
+        c.w = len / G;
+      }
+      c.h = 1;
+      snapWallBox(c);
+      syncWires(true);
+      draw();
+      return;
+    }
+    const wU = clamp(Math.round(Math.abs(mx - fixedX) / G), 1, 40);
+    const hU = clamp(Math.round(Math.abs(my - fixedY) / G), 1, 30);
+    const x0 = mx >= fixedX ? fixedX : fixedX - wU * G;
+    const y0 = my >= fixedY ? fixedY : fixedY - hU * G;
+    c.x = x0 + wU * G / 2;
+    c.y = y0 + hU * G / 2;
+    if (c.rot % 2 === 1){ c.w = hU; c.h = wU; } else { c.w = wU; c.h = hU; }
+    snapWallBox(c);
+    snapCustomPins(c);
+    syncWires(true);
+    draw();
+    return;
+  }
+
+  if (drag && drag.kind === 'vert'){
+    if (!drag.moved){ pushUndo(); drag.moved = true; }
+    const w = drag.w;
+    const raw = drag.base.map(function(p){ return [p[0], p[1]]; });
+    raw[drag.i] = [snapOr(mouse.wx), snapOr(mouse.wy)];
+    w.pts = orthoFix(raw);
+    if (drag.i === 0 && w.from) w.from = null;
+    if (drag.i === raw.length - 1 && w.to) w.to = null;
+    draw();
+    return;
+  }
+
+  if (S.draft){
+    S.draft.cursor = [snapOr(mouse.wx), snapOr(mouse.wy)];
+    draw();
+    return;
+  }
+
+  /* 取消反馈 */
+  if (S.tool){
+    board.style.cursor = 'crosshair';
+    draw();
+    return;
+  }
+  const t = hitTerminal(mouse.wx, mouse.wy);
+  const prev = hoverTerm;
+  const prevPin = hoverPin;
+  hoverTerm = t;
+  hoverPin = (!t && !S.draft) ? borderPinAt(mouse.wx, mouse.wy) : null;
+  if (t || hoverPin) board.style.cursor = 'crosshair';
+  else if (hitLabel(mouse.wx, mouse.wy)) board.style.cursor = 'move';
+  else if (hitComp(mouse.wx, mouse.wy)) board.style.cursor = 'move';
+  else if (hitWire(mouse.wx, mouse.wy)) board.style.cursor = 'pointer';
+  else board.style.cursor = 'default';
+  if (S.tool || prev || t || prevPin || hoverPin) draw();
+}
+
+function onUp(e){
+  if (drag){
+    if ((drag.kind === 'comp' || drag.kind === 'resize') && drag.moved){
+      simplifyWires();
+      rerouteAllWalls();
+    }
+    if (drag.kind === 'vert' && drag.moved) drag.w.pts = simplifyPts(drag.w.pts);
+    drag = null;
+    board.style.cursor = (S.tool || S.draft) ? 'crosshair' : 'default';
+    draw(); refresh();
+  }
+}
+
+function onDblClick(e){
+  if (S.tool) return;
+  const p = toWorld(e.offsetX, e.offsetY);
+  const t = hitTerminal(p[0], p[1]);
+  if (t && S.draft){
+    const d = S.draft;
+    if (!(t.c === d.from.c && t.t === d.from.t)) finishDraft(t);
+    return;
+  }
+  if (S.draft){ finishDraft(null); return; }
+  const c = hitComp(p[0], p[1]);
+  if (c){ editComponent(c); return; }
+  const w = hitWire(p[0], p[1]);
+  if (w){ insertVertex(w, p[0], p[1]); }
+}
+
+/* ============================ 元件箱 ============================ */
+function drawPreview(cv, type){
+  const g = cv.getContext('2d');
+  const d = DEFS[type];
+  const bw = d.w * G, bh = d.h * G;
+  const s = type === 'node' ? 1.6 : Math.min(68 / bw, 32 / bh);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, 76, 40);
+  const oldSW = SW;
+  SW = 1 / s;
+  g.save();
+  g.translate(38, 20);
+  g.scale(s, s);
+  g.strokeStyle = INK;
+  g.fillStyle = PAPER;
+  g.lineJoin = 'miter';
+  g.lineCap = 'butt';
+  SYM[type](g, {type:type, closed:false, fx:1, fy:1, ports:'left'});
+  g.restore();
+  SW = oldSW;
+}
+
+function buildPalette(){
+  const list = $('#pal-list');
+  Object.keys(DEFS).forEach(function(type){
+    const d = DEFS[type];
+    const b = document.createElement('button');
+    b.className = 'pal';
+    b.dataset.type = type;
+    b.title = '放置' + d.name;
+    const cv = document.createElement('canvas');
+    cv.width = 76 * dpr;
+    cv.height = 40 * dpr;
+    cv.style.width = '76px';
+    cv.style.height = '40px';
+    const nm = document.createElement('b');
+    nm.textContent = d.name;
+    b.appendChild(cv);
+    b.appendChild(nm);
+    b.addEventListener('click', function(){ setTool(type); });
+    list.appendChild(b);
+    drawPreview(cv, type);
+  });
+}
+
+/* ============================ 尺寸 ============================ */
+function resize(){
+  const r = stage.getBoundingClientRect();
+  const nw = Math.max(1, Math.round(r.width));
+  const nh = Math.max(1, Math.round(r.height));
+  const nd = window.devicePixelRatio || 1;
+  if (nw === W && nh === H && nd === dpr){ return; }
+  const oldW = W, oldH = H;
+  W = nw; H = nh; dpr = nd;
+  board.width = Math.round(W * dpr);
+  board.height = Math.round(H * dpr);
+  board.style.width = W + 'px';
+  board.style.height = H + 'px';
+  if (!viewInit){
+    view.x = W / 2;
+    view.y = H / 2;
+    viewInit = true;
+  } else {
+    view.x += (W - oldW) / 2;
+    view.y += (H - oldH) / 2;
+  }
+  drawPreviewAll();
+  paintScreen();
+}
+
+function drawPreviewAll(){
+  document.querySelectorAll('.pal').forEach(function(el){
+    const cv = el.querySelector('canvas');
+    if (cv) drawPreview(cv, el.dataset.type);
+  });
+}
+
+/* ============================ 事件绑定 ============================ */
+function bindEvents(){
+  board.addEventListener('pointerdown', function(e){
+    board.setPointerCapture(e.pointerId);
+    onDown(e);
+  });
+  board.addEventListener('pointermove', onMove);
+  board.addEventListener('pointerup', onUp);
+  board.addEventListener('pointercancel', function(){ drag = null; });
+  board.addEventListener('dblclick', onDblClick);
+  board.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  board.addEventListener('wheel', function(e){
+    e.preventDefault();
+    const rect = board.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    const p = toWorld(sx, sy);
+    const f = Math.exp(-e.deltaY * 0.0012);
+    const nz = clamp(view.z * f, 0.35, 3);
+    view.z = nz;
+    view.x = sx - p[0] * nz;
+    view.y = sy - p[1] * nz;
+    draw(); refresh();
+  }, {passive:false});
+
+  window.addEventListener('resize', function(){ resize(); });
+
+  if (window.ResizeObserver){
+    new ResizeObserver(function(){ resize(); }).observe(stage);
+  }
+
+  window.addEventListener('keydown', function(e){
+    if (document.querySelector('.overlay')) return;
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+    if (e.ctrlKey || e.metaKey){
+      const k = e.key.toLowerCase();
+      if (k === 'z'){ e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+      else if (k === 'y'){ e.preventDefault(); redo(); }
+      else if (k === 's'){ e.preventDefault(); saveFile(e.shiftKey); }
+      else if (k === 'o'){ e.preventDefault(); openFileDialog(); }
+      else if (k === 'n'){ e.preventDefault(); newFile(); }
+      else if (k === 'e'){ e.preventDefault(); exportPNG(); }
+      return;
+    }
+    if (e.key === 'Escape'){ cancelAll(); }
+    else if (e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); deleteSel(); }
+    else if (e.key === 'r' || e.key === 'R'){ rotateSel(e.shiftKey ? -1 : 1); }
+    else if (e.key === 'h' || e.key === 'H'){ flipSel('h'); }
+    else if (e.key === 'v' || e.key === 'V'){ flipSel('v'); }
+    else if (e.key === 'F2'){ e.preventDefault(); openLabelOfSel(); }
+    else if (e.key === ']' || e.key === '}'){ raiseSel(); }
+    else if (e.key === '[' || e.key === '{'){ lowerSel(); }
+    else if (e.key === 'Enter'){ if (S.draft) finishDraft(null); }
+  });
+
+  $('#btn-undo').addEventListener('click', undo);
+  $('#btn-redo').addEventListener('click', redo);
+  $('#btn-rot').addEventListener('click', function(){ rotateSel(1); });
+  $('#btn-flip-h').addEventListener('click', function(){ flipSel('h'); });
+  $('#btn-flip-v').addEventListener('click', function(){ flipSel('v'); });
+  $('#btn-label').addEventListener('click', openLabelOfSel);
+  $('#btn-del').addEventListener('click', deleteSel);
+  $('#btn-up').addEventListener('click', raiseSel);
+  $('#btn-down').addEventListener('click', lowerSel);
+  $('#btn-eye').addEventListener('click', function(){ setEye(!eyeOn); });
+  $('#btn-grid').addEventListener('click', function(){
+    S.gridOn = !S.gridOn;
+    this.classList.toggle('on', S.gridOn);
+    draw();
+  });
+  $('#btn-snap').addEventListener('click', function(){
+    S.snapOn = !S.snapOn;
+    this.classList.toggle('on', S.snapOn);
+  });
+  $('#btn-fit').addEventListener('click', fitView);
+  $('#btn-clear').addEventListener('click', async function(){
+    if (!S.comps.length && !S.wires.length){ toast('画布已经是空的'); return; }
+    if (dirty){
+      const go = await askSaveOrDiscard('清空画布');
+      if (!go) return;
+    } else {
+      const ok = await confirmBox('清空画布', '将删除全部元件和导线，此操作可以用撤销恢复。', '清空');
+      if (!ok) return;
+    }
+    pushUndo();
+    S.comps = [];
+    S.wires = [];
+    S.sel = null;
+    S.draft = null;
+    draw(); refresh();
+  });
+  $('#btn-new').addEventListener('click', function(){ newFile(); });
+  $('#btn-about').addEventListener('click', showAbout);
+  $('#btn-open').addEventListener('click', function(){ openFileDialog(); });
+  $('#btn-save').addEventListener('click', function(){ saveFile(false); });
+  $('#btn-png').addEventListener('click', exportPNG);
+
+  const file = $('#file');
+  file.addEventListener('change', function(){
+    const f = file.files && file.files[0];
+    if (f) loadFile(f);
+    file.value = '';
+  });
+}
+
+/* ============================ 启动 ============================ */
+function init(){
+  resize();
+  buildPalette();
+  bindEvents();
+  refresh();
+  if (/[?&]test\b/.test(location.search)) window.__circuit = {S:S, view:view, DEFS:DEFS};
+  paintScreen();
+  try { if (localStorage.getItem('pcdd.eye') === '1') setEye(true); } catch (e) {}
+  /* 告诉桌面壳：页面初始化完了，可以显示出来了 */
+  if (hostWebView) hostWebView.postMessage({cmd: 'ready'});
+}
+
+window.addEventListener('beforeunload', function(e){
+  if (hostWebView || !dirty) return;   /* 桌面壳自己弹关闭提示 */
+  e.preventDefault();
+  e.returnValue = '';
+});
+
+init();
+
+})();
+</script>
+</body>
+</html>

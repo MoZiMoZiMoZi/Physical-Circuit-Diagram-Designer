@@ -1,0 +1,15 @@
+# 构建产物
+winapp/build/
+*.exe
+*.obj
+*.pdb
+*.ilk
+
+# WebView2 运行时缓存
+UserData/
+Pcdd.exe.WebView2/
+
+# 临时文件 / 个人截图
+_dev/
+*.log
+1.png
