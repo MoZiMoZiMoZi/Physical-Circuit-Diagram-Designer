@@ -214,6 +214,8 @@ static void drawLoading(HDC hdc, const RECT& rc){
   DeleteObject(f1);
 }
 
+static void scheduleDeleteDir(const std::wstring& dir);
+
 static void handleMessage(const std::string& s){
   std::string cmd = jstr(s, "cmd");
   long long id = jnum(s, "id");
@@ -231,7 +233,8 @@ static void handleMessage(const std::string& s){
     return;
   }
   if (cmd == "clearData"){
-    /* 页面点了“删除数据”：关掉窗口，WM_DESTROY 里会清除 UserData */
+    /* 页面点了“删除数据”：关闭程序并清除 UserData（平时关闭不删除） */
+    scheduleDeleteDir(g_dataDir);
     g_forceClose = true;
     if (g_hwnd) PostMessageW(g_hwnd, WM_CLOSE, 0, 0);
     return;
@@ -346,8 +349,6 @@ static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l){
       }
       return 0;
     case WM_DESTROY:
-      /* 程序关闭时清除 UserData 文件夹 */
-      scheduleDeleteDir(g_dataDir);
       PostQuitMessage(0);
       return 0;
   }

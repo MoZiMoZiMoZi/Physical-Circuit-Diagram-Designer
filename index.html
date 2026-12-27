@@ -26,13 +26,16 @@ body{font-family:"Microsoft YaHei","Segoe UI",system-ui,sans-serif;color:var(--i
 .btn.primary:not([disabled]):hover{background:var(--accent);color:var(--ink)}
 .btn[disabled]{opacity:.3;cursor:default}
 main{flex:1;display:flex;min-height:0}
-#palette{width:204px;flex:0 0 204px;border-right:2px solid var(--ink);display:flex;flex-direction:column;background:var(--paper);min-height:0}
-.pal-title{font-size:12px;font-weight:700;letter-spacing:3px;padding:10px 12px 8px;border-bottom:2px solid var(--ink)}
-#pal-list{padding:10px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
-.pal{display:flex;align-items:center;gap:10px;padding:5px 8px;height:54px;border:2px solid var(--ink);background:var(--paper);cursor:pointer;font-family:inherit;color:var(--ink);flex:0 0 auto}
+#palette{width:176px;flex:0 0 176px;border-right:2px solid var(--ink);display:flex;flex-direction:column;background:var(--paper);min-height:0}
+.pal-title{font-size:12px;font-weight:700;letter-spacing:3px;padding:8px 12px 6px;border-bottom:2px solid var(--ink)}
+#pal-list{padding:6px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+.pal-group{display:flex;flex-direction:column;gap:2px}
+.pal-group + .pal-group{border-top:2px solid var(--ink);margin-top:4px;padding-top:4px}
+.pal-group-title{font-size:10px;font-weight:700;letter-spacing:1px;opacity:.6;padding:0 2px 1px}
+.pal{display:flex;align-items:center;gap:8px;padding:2px 6px;height:36px;border:2px solid var(--ink);background:var(--paper);cursor:pointer;font-family:inherit;color:var(--ink);flex:0 0 auto}
 .pal:hover{background:var(--accent)}
 .pal.on{background:var(--accent)}
-.pal canvas{width:76px;height:40px;display:block;flex:0 0 auto}
+.pal canvas{width:52px;height:28px;display:block;flex:0 0 auto}
 .pal b{font-size:12px;font-weight:600;text-align:left;line-height:1.25}
 .hint{font-size:11px;line-height:1.6}
 .about-title{font-size:16px;font-weight:700}
@@ -74,17 +77,16 @@ main{flex:1;display:flex;min-height:0}
 <div id="app">
   <header id="topbar">
     <div class="group">
-      <button class="btn" id="btn-undo" title="撤销">撤销（Ctrl+Z）</button>
-      <button class="btn" id="btn-redo" title="重做">重做（Ctrl+Y）</button>
+      <button class="btn" id="btn-undo" title="撤销（Ctrl+Z）">撤销</button>
     </div>
     <div class="group">
-      <button class="btn" id="btn-rot" title="顺时针旋转 90°">旋转（R）</button>
-      <button class="btn" id="btn-flip-h" title="左右翻转（水平镜像）">左右翻转（H）</button>
-      <button class="btn" id="btn-flip-v" title="上下翻转（垂直镜像）">上下翻转（V）</button>
-      <button class="btn" id="btn-label" title="设置元件">设置（F2）</button>
-      <button class="btn" id="btn-del" title="删除选中">删除（Delete）</button>
-      <button class="btn" id="btn-up" title="上移一层">上移（]）</button>
-      <button class="btn" id="btn-down" title="下移一层">下移（[）</button>
+      <button class="btn" id="btn-rot" title="顺时针旋转 90°（R）">旋转</button>
+      <button class="btn" id="btn-flip-h" title="左右翻转（水平镜像，H）">左右翻转</button>
+      <button class="btn" id="btn-flip-v" title="上下翻转（垂直镜像，V）">上下翻转</button>
+      <button class="btn" id="btn-label" title="设置元件（F2）">设置</button>
+      <button class="btn" id="btn-del" title="删除选中（Delete）">删除</button>
+      <button class="btn" id="btn-up" title="上移一层（]）">上移</button>
+      <button class="btn" id="btn-down" title="下移一层（[）">下移</button>
     </div>
     <div class="group">
       <button class="btn on" id="btn-grid" title="显示 / 隐藏网格">网格</button>
@@ -96,10 +98,11 @@ main{flex:1;display:flex;min-height:0}
           <button class="btn" id="btn-clear" title="清空画布">清空</button>
     </div>
     <div class="group file">
-      <button class="btn" id="btn-new" title="新建空白画布">新建（Ctrl+N）</button>
-      <button class="btn" id="btn-open" title="打开存档">打开（Ctrl+O）</button>
-      <button class="btn" id="btn-save" title="保存存档">保存（Ctrl+S）</button>
-      <button class="btn" id="btn-png" title="导出 PNG 图片">导出 PNG（Ctrl+E）</button>
+      <button class="btn" id="btn-new" title="新建空白画布（Ctrl+N）">新建</button>
+      <button class="btn" id="btn-open" title="打开存档（Ctrl+O）">打开</button>
+      <button class="btn" id="btn-save" title="保存存档（Ctrl+S）">保存</button>
+      <button class="btn" id="btn-saveas" title="另存为新文件（Ctrl+Shift+S）">另存为</button>
+      <button class="btn" id="btn-png" title="导出 PNG 图片（Ctrl+E）">导出 PNG</button>
       <button class="btn" id="btn-about" title="关于本程序">关于</button>
     </div>
   </header>
@@ -138,10 +141,16 @@ const DEFS = {
   resistor:  {name:'电阻',       w:4, h:2, terms:[[-2,0],[2,0]]},
   bulb:      {name:'小灯泡',     w:2, h:2, terms:[[-1,0],[1,0]]},
   rheostat:  {name:'滑动变阻器', w:4, h:2, terms:[[-2,0],[2,0],[2,-1]]},
+  ldr:       {name:'光敏电阻',   w:4, h:2, terms:[[-2,0],[2,0]]},
+  led:       {name:'发光二极管', w:2, h:2, terms:[[-1,0],[1,0]]},
   ammeter:   {name:'电流表',     w:2, h:2, terms:[[-1,0],[1,0]]},
   voltmeter: {name:'电压表',     w:2, h:2, terms:[[-1,0],[1,0]]},
   motor:     {name:'电动机',     w:2, h:2, terms:[[-1,0],[1,0]]},
   node:      {name:'节点',       w:2, h:2, terms:[[0,0]]},
+  dbox:      {name:'虚线框',     w:5, h:4, terms:[]},
+  text:      {name:'文字标注',   w:4, h:2, terms:[]},
+  poly:      {name:'多边形',     w:3, h:3, terms:[]},
+  ellipse:   {name:'椭圆',       w:4, h:3, terms:[]},
   custom:    {name:'自定义元件', w:4, h:2, terms:[]},
   wall:      {name:'墙',         w:6, h:1, terms:[]},
   wallbox:   {name:'墙（带框）', w:6, h:1, terms:[]}
@@ -163,12 +172,12 @@ const S = {
   sel: null,        // {kind:'comp'|'wire', id}
   tool: null,       // 待放置的元件类型
   draft: null,      // 正在绘制的导线
+  polyDraft: null,  // 正在绘制的多边形 {pts:[[x,y],...]}
   gridOn: true,
   snapOn: true
 };
 
 const undoStack = [];
-const redoStack = [];
 let drag = null;
 let hoverTerm = null;
 let hoverPin = null;
@@ -193,8 +202,43 @@ function snapWallBox(c){
   c.y = y0 + (b.y1 - b.y0) / 2;
 }
 
-function compW(c){ return (c.type === 'custom' || isWall(c)) && c.w ? c.w : DEFS[c.type].w; }
-function compH(c){ return (c.type === 'custom' || isWall(c)) && c.h ? c.h : DEFS[c.type].h; }
+/* 可拖动改大小的元件（有自己 w/h 的） */
+function hasSize(c){
+  return !!c && (c.type === 'custom' || isWall(c) || c.type === 'dbox' || c.type === 'text' || c.type === 'poly' || c.type === 'ellipse');
+}
+function compW(c){ return hasSize(c) && c.w ? c.w : DEFS[c.type].w; }
+function compH(c){ return hasSize(c) && c.h ? c.h : DEFS[c.type].h; }
+
+/* 多边形顶点（相对中心的网格坐标）；没有顶点时按外框生成六边形 */
+function polyLocalPts(c){
+  if (Array.isArray(c.pts) && c.pts.length >= 3) return c.pts;
+  const hw = compW(c) / 2, hh = compH(c) / 2;
+  const arr = [];
+  for (let i = 0; i < 6; i++){
+    const a = -Math.PI / 2 + i * Math.PI / 3;
+    arr.push([Math.cos(a) * hw, Math.sin(a) * hh]);
+  }
+  return arr;
+}
+
+/* 用顶点重新计算多边形的中心、宽高（外框贴网格）并改写局部坐标 */
+function normalizePoly(c){
+  if (!c || c.type !== 'poly' || !Array.isArray(c.pts) || c.pts.length < 3) return;
+  const ws = c.pts.map(function(p){ return pinLocalToWorld(c, p[0], p[1]); });
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of ws){
+    if (p[0] < x0) x0 = p[0];
+    if (p[0] > x1) x1 = p[0];
+    if (p[1] < y0) y0 = p[1];
+    if (p[1] > y1) y1 = p[1];
+  }
+  x0 = Math.round(x0 / G) * G; y0 = Math.round(y0 / G) * G;
+  x1 = Math.round(x1 / G) * G; y1 = Math.round(y1 / G) * G;
+  const w = Math.max(1, (x1 - x0) / G), h = Math.max(1, (y1 - y0) / G);
+  const cx = x0 + w * G / 2, cy = y0 + h * G / 2;
+  c.x = cx; c.y = cy; c.w = w; c.h = h;
+  c.pts = ws.map(function(p){ return [(p[0] - cx) / G, (p[1] - cy) / G]; });
+}
 
 /* ports：'both' 两端、'left' 只剩左端、'right' 只剩右端 */
 function portsOf(c){
@@ -316,6 +360,31 @@ function cr(g, x, y, r, fill){
   }
   g.lineWidth = 2 * SW; g.stroke();
 }
+/* 带箭头的细线：箭头在 (x2, y2) 一端 */
+function arrowLine(g, x1, y1, x2, y2, w){
+  ln(g, x1, y1, x2, y2, w === undefined ? 1.6 : w);
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  const L = 7;
+  g.beginPath();
+  g.moveTo(x2, y2);
+  g.lineTo(x2 - Math.cos(a - 0.42) * L, y2 - Math.sin(a - 0.42) * L);
+  g.lineTo(x2 - Math.cos(a + 0.42) * L, y2 - Math.sin(a + 0.42) * L);
+  g.closePath();
+  g.fillStyle = INK;
+  g.fill();
+}
+/* 空心三角形（白底） */
+function tri(g, x1, y1, x2, y2, x3, y3){
+  g.beginPath();
+  g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineTo(x3, y3); g.closePath();
+  if (PAPER === CLEAR){
+    g.save(); g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = '#000'; g.fill(); g.restore();
+  } else {
+    g.fillStyle = PAPER; g.fill();
+  }
+  g.lineWidth = 2 * SW; g.stroke();
+}
 function meterSym(g, ch, c){
   ln(g, -20, 0, -14, 0); ln(g, 14, 0, 20, 0);
   cr(g, 0, 0, 14, true);
@@ -369,6 +438,21 @@ const SYM = {
     g.fillStyle = INK; g.fill();
     ln(g, 0, -20, 40, -20);
   },
+  ldr(g){
+    /* 光敏电阻：电阻符号 + 两条斜着照向它的光线箭头 */
+    ln(g, -40, 0, -22, 0); ln(g, 22, 0, 40, 0);
+    bx(g, -22, -9, 44, 18, true);
+    arrowLine(g, 30, -19, 15, -10);
+    arrowLine(g, 18, -19, 3, -10);
+  },
+  led(g){
+    /* 发光二极管：二极管符号 + 两条向外发光的箭头 */
+    ln(g, -20, 0, -10, 0); ln(g, 10, 0, 20, 0);
+    tri(g, -10, -11, -10, 11, 10, 0);
+    ln(g, 10, -11, 10, 11, 2);
+    arrowLine(g, 4, -12, 14, -20);
+    arrowLine(g, -2, -13, 8, -20);
+  },
   ammeter(g, c){ meterSym(g, 'A', c); },
   voltmeter(g, c){ meterSym(g, 'V', c); },
   motor(g, c){ meterSym(g, 'M', c); },
@@ -378,6 +462,50 @@ const SYM = {
     g.arc(0, 0, 4, 0, Math.PI * 2);
     g.fillStyle = INK;
     g.fill();
+  },
+  dbox(g, c){
+    /* 虚线框：只有一圈虚线，没有填充 */
+    const w = compW(c) * G, h = compH(c) * G;
+    g.save();
+    g.setLineDash([8 * SW, 6 * SW]);
+    g.lineWidth = 2 * SW;
+    g.strokeRect(-w/2, -h/2, w, h);
+    g.restore();
+  },
+  text(g, c){
+    /* 文字标注的内容在 drawComp 里按正向绘制 */
+  },
+  poly(g, c){
+    /* 任意多边形：按顶点依次连线（顶点是相对中心的网格坐标） */
+    const pts = polyLocalPts(c);
+    g.beginPath();
+    for (let i = 0; i < pts.length; i++){
+      const x = pts[i][0] * G, y = pts[i][1] * G;
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.closePath();
+    if (PAPER === CLEAR){
+      g.save(); g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = '#000'; g.fill(); g.restore();
+    } else {
+      g.fillStyle = PAPER; g.fill();
+    }
+    g.lineWidth = 2 * SW;
+    g.stroke();
+  },
+  ellipse(g, c){
+    /* 椭圆：内接于元件框 */
+    const w = compW(c) * G, h = compH(c) * G;
+    g.beginPath();
+    g.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2);
+    if (PAPER === CLEAR){
+      g.save(); g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = '#000'; g.fill(); g.restore();
+    } else {
+      g.fillStyle = PAPER; g.fill();
+    }
+    g.lineWidth = 2 * SW;
+    g.stroke();
   },
   custom(g, c){
     const w = compW(c) * G, h = compH(c) * G;
@@ -483,6 +611,8 @@ const LABEL_INK = {
   resistor:  {l:40, r:40, t:9,  b:9},
   bulb:      {l:20, r:20, t:14, b:14},
   rheostat:  {l:40, r:40, t:20, b:8},
+  ldr:       {l:40, r:40, t:20, b:9},
+  led:       {l:20, r:20, t:20, b:11},
   ammeter:   {l:20, r:20, t:14, b:14},
   voltmeter: {l:20, r:20, t:14, b:14},
   motor:     {l:20, r:20, t:14, b:14},
@@ -770,10 +900,18 @@ function drawComp(g, c, alpha){
   g.lineJoin = 'miter';
   g.lineCap = 'butt';
   SYM[c.type](g, c);
+  if (c.type === 'text' && c.name){
+    /* 文字标注保持正向，不随元件旋转/翻转倒过来 */
+    g.save();
+    g.rotate(-c.rot * Math.PI / 2);
+    g.scale(c.fx === -1 ? -1 : 1, c.fy === -1 ? -1 : 1);
+    drawRichText(g, c.name, 0, 6, 16, true, Math.max(16, compW(c) * G - 8));
+    g.restore();
+  }
   g.restore();
   if (alpha == null){
     if (c.type === 'custom') drawInnerLabel(g, c);
-    else if (!isWall(c)) drawLabel(g, c);
+    else if (!isWall(c) && c.type !== 'text') drawLabel(g, c);
   }
 }
 
@@ -805,27 +943,6 @@ function drawGrid(){
   for (let x = Math.floor(wx0 / M) * M; x <= wx1; x += M){ ctx.moveTo(x, wy0); ctx.lineTo(x, wy1); }
   for (let y = Math.floor(wy0 / M) * M; y <= wy1; y += M){ ctx.moveTo(wx0, y); ctx.lineTo(wx1, y); }
   ctx.stroke();
-}
-
-function drawJunctions(g){
-  g = g || ctx;
-  const m = new Map();
-  const add = k => m.set(k, (m.get(k) || 0) + 1);
-  for (const w of S.wires){
-    if (w.from) add(w.from.c + ':' + w.from.t);
-    if (w.to) add(w.to.c + ':' + w.to.t);
-  }
-  g.fillStyle = INK;
-  for (const entry of m){
-    if (entry[1] < 2) continue;
-    const parts = entry[0].split(':');
-    const c = getComp(parts[0]);
-    if (!c || c.type === 'node') continue;   // 节点自己就是连接点
-    const p = termWorld(c, +parts[1]);
-    g.beginPath();
-    g.arc(p[0], p[1], 3.5, 0, Math.PI * 2);
-    g.fill();
-  }
 }
 
 function drawTermMarks(c, color, filled){
@@ -890,6 +1007,20 @@ function drawSelection(){
     const pts = [[b.x0 - 6, b.y0 - 6], [b.x1 + 6, b.y0 - 6], [b.x0 - 6, b.y1 + 6], [b.x1 + 6, b.y1 + 6]];
     ctx.fillStyle = ACCENT;
     for (const p of pts) ctx.fillRect(p[0] - h, p[1] - h, h * 2, h * 2);
+    if (c.type === 'poly'){
+      /* 多边形：每个顶点一个小方块，可拖动改形状 */
+      const vh = 4.5 * K;
+      for (const v of c.pts || []){
+        const w = pinLocalToWorld(c, v[0], v[1]);
+        ctx.fillStyle = PAPER;
+        ctx.strokeStyle = ACCENT;
+        ctx.lineWidth = 1.5 * K;
+        ctx.fillRect(w[0] - vh, w[1] - vh, vh * 2, vh * 2);
+        ctx.strokeRect(w[0] - vh, w[1] - vh, vh * 2, vh * 2);
+      }
+      ctx.fillStyle = ACCENT;
+      ctx.strokeStyle = ACCENT;
+    }
     ctx.restore();
     drawTermMarks(c, ACCENT, false);
   } else {
@@ -928,7 +1059,6 @@ function paintScreen(){
     if (it.k === 'w'){ const w = getWire(it.id); if (w) drawWire(ctx, w); }
     else { const c = getComp(it.id); if (c) drawComp(ctx, c); }
   }
-  drawJunctions();
 
   /* 端子提示 */
   if (S.draft){
@@ -952,8 +1082,26 @@ function paintScreen(){
   drawSelection();
   drawDraft();
 
+  /* 多边形绘制预览 */
+  if (S.polyDraft && S.polyDraft.pts.length){
+    const pts = S.polyDraft.pts;
+    ctx.save();
+    ctx.strokeStyle = ACCENT;
+    ctx.lineWidth = 2 * K;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    if (mouse.wx !== null) ctx.lineTo(snapOr(mouse.wx), snapOr(mouse.wy));
+    if (pts.length >= 2) ctx.lineTo(pts[0][0], pts[0][1]);
+    ctx.stroke();
+    ctx.fillStyle = ACCENT;
+    const hs = 4 * K;
+    for (const p of pts) ctx.fillRect(p[0] - hs, p[1] - hs, hs * 2, hs * 2);
+    ctx.restore();
+  }
+
   /* 放置预览 */
-  if (S.tool && mouse.wx !== null){
+  if (S.tool && S.tool !== 'poly' && mouse.wx !== null){
     const gp = {id:'ghost', type:S.tool, x:snapOr(mouse.wx), y:snapOr(mouse.wy), rot:0, name:'', closed:false, fx:1, fy:1};
     drawComp(ctx, gp, 0.4);
   }
@@ -1108,7 +1256,7 @@ function hitLabel(wx, wy){
     const it = S.order[i];
     if (it.k !== 'c') continue;
     const c = getComp(it.id);
-    if (!c || !c.name || c.type === 'custom' || isWall(c)) continue;
+    if (!c || !c.name || c.type === 'custom' || c.type === 'text' || isWall(c)) continue;
     const r = labelRectOf(c);
     if (wx >= r.x0 && wx <= r.x1 && wy >= r.y0 && wy <= r.y1) return c;
   }
@@ -1152,7 +1300,7 @@ function orderIndexOf(kind, id){
   return S.order.findIndex(function(it){ return it.k === kind && it.id === id; });
 }
 
-/* ============================ 撤销 / 重做 ============================ */
+/* ============================ 撤销 ============================ */
 const snapshot = () => JSON.stringify({comps:S.comps, wires:S.wires, order:S.order});
 
 /* 是否有未保存的修改；桌面壳会据此在关闭时提示保存 */
@@ -1168,7 +1316,6 @@ function setDirty(v){
 function pushUndo(){
   undoStack.push(snapshot());
   if (undoStack.length > 120) undoStack.shift();
-  redoStack.length = 0;
   setDirty(true);
   refresh();
 }
@@ -1189,15 +1336,7 @@ function restoreState(json){
 
 function undo(){
   if (!undoStack.length) return;
-  redoStack.push(snapshot());
   restoreState(undoStack.pop());
-  setDirty(true);
-}
-
-function redo(){
-  if (!redoStack.length) return;
-  undoStack.push(snapshot());
-  restoreState(redoStack.pop());
   setDirty(true);
 }
 
@@ -1216,6 +1355,10 @@ function addComponent(type, wx, wy){
     fy: 1
   };
   if (type === 'custom'){ c.w = 4; c.h = 2; c.pins = []; }
+  if (type === 'dbox'){ c.w = 5; c.h = 4; }
+  if (type === 'text'){ c.w = 4; c.h = 2; c.name = '文字标注'; }
+  if (type === 'poly'){ c.w = 3; c.h = 3; }
+  if (type === 'ellipse'){ c.w = 4; c.h = 3; }
   if (type === 'rheostat'){ c.ports = 'left'; }
   if (type === 'wall' || type === 'wallbox'){ c.w = 6; c.h = 1; }
   snapWallBox(c);
@@ -1438,6 +1581,7 @@ function syncWires(repair){
 function simplifyWires(){
   for (const w of S.wires) w.pts = simplifyPts(w.pts);
 }
+
 
 /* ============================ 墙：导线绕行 ============================ */
 function wallRects(){
@@ -1667,7 +1811,43 @@ function finishDraft(t){
   draw(); refresh();
 }
 
+/* 完成多边形绘制 */
+function finishPoly(){
+  const d = S.polyDraft;
+  if (!d) return;
+  const pts = d.pts.slice();
+  S.polyDraft = null;
+  if (pts.length < 3){ toast('至少需要 3 个点'); draw(); refresh(); return; }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of pts){
+    if (p[0] < x0) x0 = p[0];
+    if (p[0] > x1) x1 = p[0];
+    if (p[1] < y0) y0 = p[1];
+    if (p[1] > y1) y1 = p[1];
+  }
+  const w = Math.max(1, (x1 - x0) / G), h = Math.max(1, (y1 - y0) / G);
+  const cx = x0 + w * G / 2, cy = y0 + h * G / 2;
+  pushUndo();
+  const c = {
+    id: 'c' + (seq++),
+    type: 'poly',
+    x: cx, y: cy,
+    rot: 0, name: '', closed: false, fx: 1, fy: 1,
+    w: w, h: h,
+    pts: pts.map(function(p){ return [(p[0] - cx) / G, (p[1] - cy) / G]; })
+  };
+  S.comps.push(c);
+  if (!Array.isArray(S.order)) S.order = [];
+  S.order.push({k:'c', id:c.id});
+  S.tool = null;
+  document.querySelectorAll('.pal').forEach(el => el.classList.remove('on'));
+  board.style.cursor = 'default';
+  S.sel = {kind:'comp', id:c.id};
+  draw(); refresh();
+}
+
 function cancelAll(){
+  if (S.polyDraft){ S.polyDraft = null; draw(); refresh(); return; }
   if (S.draft){ S.draft = null; draw(); refresh(); return; }
   if (S.tool){
     S.tool = null;
@@ -1680,6 +1860,7 @@ function cancelAll(){
 
 /* ============================ 界面反馈 ============================ */
 function hintText(){
+  if (S.tool === 'poly') return '依次点击网格上的点绘制多边形 · 双击或回车结束 · Esc 取消';
   if (S.tool) return '点击画布放置「' + DEFS[S.tool].name + '」 · Esc 取消';
   if (S.draft) return '点击网格添加拐点 · 点另一个端子完成连接 · 双击或回车结束 · Esc 取消';
   return '';
@@ -1705,7 +1886,6 @@ function setEye(on){
 
 function refresh(){
   $('#btn-undo').disabled = undoStack.length === 0;
-  $('#btn-redo').disabled = redoStack.length === 0;
   const hasComp = !!(S.sel && S.sel.kind === 'comp');
   $('#btn-rot').disabled = !hasComp;
   $('#btn-flip-h').disabled = !hasComp;
@@ -1827,7 +2007,7 @@ async function editComponent(c){
   wrap.style.flexDirection = 'column';
   wrap.style.gap = '12px';
 
-  const f1 = field('名称', c.name);
+  const f1 = field(c.type === 'text' ? '文字' : '名称', c.name);
   f1.input.maxLength = 24;
   wrap.appendChild(f1.el);
 
@@ -1962,7 +2142,7 @@ function contentBox(){
   for (const c of S.comps){
     const b = compBox(c);
     add(b.x0, b.y0); add(b.x1, b.y1);
-    if (c.name && c.type !== 'custom' && !isWall(c)){
+    if (c.name && c.type !== 'custom' && c.type !== 'text' && !isWall(c)){
       const r = labelRectOf(c);
       add(r.x0, r.y0); add(r.x1, r.y1);
     } else {
@@ -2204,7 +2384,6 @@ function exportPNG(){
     if (it.k === 'w'){ const w = getWire(it.id); if (w) drawWire(g, w); }
     else { const c = getComp(it.id); if (c) drawComp(g, c); }
   }
-  drawJunctions(g);
   INK = oldInk; PAPER = oldPaper;
   cv.toBlob(function(blob){
     if (blob) download(blob, '电路图_' + stamp() + '.png');
@@ -2260,6 +2439,16 @@ function sanitize(data){
       cw.w = clamp(Math.round(+c.w) || 6, 1, 40);
       cw.h = 1;
       snapWallBox(cw);
+    } else if (c.type === 'dbox' || c.type === 'text' || c.type === 'poly' || c.type === 'ellipse'){
+      cw.w = clamp(Math.round(+c.w) || DEFS[c.type].w, 1, 40);
+      cw.h = clamp(Math.round(+c.h) || DEFS[c.type].h, 1, 30);
+      if (c.type === 'poly' && Array.isArray(c.pts)){
+        const pts = [];
+        for (const p of c.pts){
+          if (Array.isArray(p) && isFinite(+p[0]) && isFinite(+p[1])) pts.push([+p[0], +p[1]]);
+        }
+        if (pts.length >= 3) cw.pts = pts;
+      }
     }
     if (c.type === 'rheostat'){
       cw.ports = (c.ports === 'left' || c.ports === 'right') ? c.ports : 'left';
@@ -2406,6 +2595,7 @@ const mouse = {wx:null, wy:null, sx:0, sy:0};
 function setTool(type){
   S.tool = (S.tool === type) ? null : type;
   S.draft = null;
+  S.polyDraft = null;
   S.sel = null;
   document.querySelectorAll('.pal').forEach(function(el){
     el.classList.toggle('on', el.dataset.type === S.tool);
@@ -2433,7 +2623,19 @@ function onDown(e){
   const p = toWorld(e.offsetX, e.offsetY);
   const wx = p[0], wy = p[1];
 
-  if (S.tool){ addComponent(S.tool, wx, wy); return; }
+  if (S.tool){
+    if (S.tool === 'poly'){
+      if (!S.polyDraft) S.polyDraft = {pts: []};
+      const pt = [snapOr(wx), snapOr(wy)];
+      const list = S.polyDraft.pts;
+      const last = list[list.length - 1];
+      if (!last || last[0] !== pt[0] || last[1] !== pt[1]) list.push(pt);
+      draw(); refresh();
+      return;
+    }
+    addComponent(S.tool, wx, wy);
+    return;
+  }
 
   if (S.draft){
     const t = hitTerminal(wx, wy);
@@ -2479,10 +2681,25 @@ function onDown(e){
     }
   }
 
+  /* 多边形：选中后拖顶点可以改形状 */
+  if (S.sel && S.sel.kind === 'comp'){
+    const sc = getComp(S.sel.id);
+    if (sc && sc.type === 'poly' && Array.isArray(sc.pts)){
+      for (let i = 0; i < sc.pts.length; i++){
+        const w = pinLocalToWorld(sc, sc.pts[i][0], sc.pts[i][1]);
+        if (Math.abs(wx - w[0]) <= 9 * K && Math.abs(wy - w[1]) <= 9 * K){
+          drag = {kind:'polyvert', c:sc, i:i, moved:false};
+          board.style.cursor = 'move';
+          return;
+        }
+      }
+    }
+  }
+
   /* 自定义元件/墙：选中后拖四角可以改大小 */
   if (S.sel && S.sel.kind === 'comp'){
     const sc = getComp(S.sel.id);
-    if (sc && (sc.type === 'custom' || isWall(sc))){
+    if (sc && hasSize(sc)){
       const b = compBox(sc);
       const corners = [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1]];
       for (let i = 0; i < 4; i++){
@@ -2567,6 +2784,16 @@ function onMove(e){
     return;
   }
 
+  if (drag && drag.kind === 'polyvert'){
+    if (!drag.moved){ pushUndo(); drag.moved = true; }
+    const c = drag.c;
+    const loc = pinWorldToLocal(c, snapOr(mouse.wx), snapOr(mouse.wy));
+    c.pts[drag.i] = [loc[0], loc[1]];
+    normalizePoly(c);
+    draw();
+    return;
+  }
+
   if (drag && drag.kind === 'resize'){
     if (!drag.moved){ pushUndo(); drag.moved = true; }
     const c = drag.c;
@@ -2599,9 +2826,14 @@ function onMove(e){
     const hU = clamp(Math.round(Math.abs(my - fixedY) / G), 1, 30);
     const x0 = mx >= fixedX ? fixedX : fixedX - wU * G;
     const y0 = my >= fixedY ? fixedY : fixedY - hU * G;
+    const oldW = c.w || compW(c), oldH = c.h || compH(c);
     c.x = x0 + wU * G / 2;
     c.y = y0 + hU * G / 2;
     if (c.rot % 2 === 1){ c.w = hU; c.h = wU; } else { c.w = wU; c.h = hU; }
+    if (c.type === 'poly' && Array.isArray(c.pts)){
+      const sx = c.w / oldW, sy = c.h / oldH;
+      c.pts = c.pts.map(function(p){ return [p[0] * sx, p[1] * sy]; });
+    }
     snapWallBox(c);
     snapCustomPins(c);
     syncWires(true);
@@ -2660,6 +2892,7 @@ function onUp(e){
 }
 
 function onDblClick(e){
+  if (S.polyDraft){ finishPoly(); return; }
   if (S.tool) return;
   const p = toWorld(e.offsetX, e.offsetY);
   const t = hitTerminal(p[0], p[1]);
@@ -2680,13 +2913,13 @@ function drawPreview(cv, type){
   const g = cv.getContext('2d');
   const d = DEFS[type];
   const bw = d.w * G, bh = d.h * G;
-  const s = type === 'node' ? 1.6 : Math.min(68 / bw, 32 / bh);
+  const s = type === 'node' ? 1.4 : Math.min(46 / bw, 22 / bh);
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.clearRect(0, 0, 76, 40);
+  g.clearRect(0, 0, 52, 28);
   const oldSW = SW;
   SW = 1 / s;
   g.save();
-  g.translate(38, 20);
+  g.translate(26, 14);
   g.scale(s, s);
   g.strokeStyle = INK;
   g.fillStyle = PAPER;
@@ -2697,26 +2930,45 @@ function drawPreview(cv, type){
   SW = oldSW;
 }
 
+/* 元件箱分类：不同类之间用横线隔开 */
+const PAL_GROUPS = [
+  {title:'电路元件', types:['battery','switch','resistor','bulb','rheostat','ldr','led','motor']},
+  {title:'测量仪表', types:['ammeter','voltmeter']},
+  {title:'连接与其它', types:['node','custom']},
+  {title:'标注图形', types:['dbox','text','poly','ellipse']},
+  {title:'墙体', types:['wall','wallbox']}
+];
+
 function buildPalette(){
   const list = $('#pal-list');
-  Object.keys(DEFS).forEach(function(type){
-    const d = DEFS[type];
-    const b = document.createElement('button');
-    b.className = 'pal';
-    b.dataset.type = type;
-    b.title = '放置' + d.name;
-    const cv = document.createElement('canvas');
-    cv.width = 76 * dpr;
-    cv.height = 40 * dpr;
-    cv.style.width = '76px';
-    cv.style.height = '40px';
-    const nm = document.createElement('b');
-    nm.textContent = d.name;
-    b.appendChild(cv);
-    b.appendChild(nm);
-    b.addEventListener('click', function(){ setTool(type); });
-    list.appendChild(b);
-    drawPreview(cv, type);
+  PAL_GROUPS.forEach(function(grp){
+    const g = document.createElement('div');
+    g.className = 'pal-group';
+    const t = document.createElement('div');
+    t.className = 'pal-group-title';
+    t.textContent = grp.title;
+    g.appendChild(t);
+    list.appendChild(g);
+    grp.types.forEach(function(type){
+      const d = DEFS[type];
+      if (!d) return;
+      const b = document.createElement('button');
+      b.className = 'pal';
+      b.dataset.type = type;
+      b.title = '放置' + d.name;
+      const cv = document.createElement('canvas');
+      cv.width = 52 * dpr;
+      cv.height = 28 * dpr;
+      cv.style.width = '52px';
+      cv.style.height = '28px';
+      const nm = document.createElement('b');
+      nm.textContent = d.name;
+      b.appendChild(cv);
+      b.appendChild(nm);
+      b.addEventListener('click', function(){ setTool(type); });
+      g.appendChild(b);
+      drawPreview(cv, type);
+    });
   });
 }
 
@@ -2789,8 +3041,7 @@ function bindEvents(){
 
     if (e.ctrlKey || e.metaKey){
       const k = e.key.toLowerCase();
-      if (k === 'z'){ e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
-      else if (k === 'y'){ e.preventDefault(); redo(); }
+      if (k === 'z'){ e.preventDefault(); undo(); }
       else if (k === 's'){ e.preventDefault(); saveFile(e.shiftKey); }
       else if (k === 'o'){ e.preventDefault(); openFileDialog(); }
       else if (k === 'n'){ e.preventDefault(); newFile(); }
@@ -2805,12 +3056,11 @@ function bindEvents(){
     else if (e.key === 'F2'){ e.preventDefault(); openLabelOfSel(); }
     else if (e.key === ']' || e.key === '}'){ raiseSel(); }
     else if (e.key === '[' || e.key === '{'){ lowerSel(); }
-    else if (e.key === 'Enter'){ if (S.draft) finishDraft(null); }
+    else if (e.key === 'Enter'){ if (S.draft) finishDraft(null); else if (S.polyDraft) finishPoly(); }
   });
 
   $('#btn-undo').addEventListener('click', undo);
-  $('#btn-redo').addEventListener('click', redo);
-  $('#btn-rot').addEventListener('click', function(){ rotateSel(1); });
+    $('#btn-rot').addEventListener('click', function(){ rotateSel(1); });
   $('#btn-flip-h').addEventListener('click', function(){ flipSel('h'); });
   $('#btn-flip-v').addEventListener('click', function(){ flipSel('v'); });
   $('#btn-label').addEventListener('click', openLabelOfSel);
@@ -2848,6 +3098,7 @@ function bindEvents(){
   $('#btn-about').addEventListener('click', showAbout);
   $('#btn-open').addEventListener('click', function(){ openFileDialog(); });
   $('#btn-save').addEventListener('click', function(){ saveFile(false); });
+$('#btn-saveas').addEventListener('click', function(){ saveFile(true); });
   $('#btn-png').addEventListener('click', exportPNG);
 
   const file = $('#file');
